@@ -1,0 +1,1309 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<base target="_blank">
+<title>🎂 WUYI 蛋糕訂購預訂單</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<!-- Flatpickr 日曆 -->
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css">
+<script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
+<style>
+/* 防止 iPhone 點擊輸入框自動放大 */
+input, select, textarea {
+font-size: 16px !important;
+}
+.flatpickr-day.selected { background: #d97706 !important; border-color: #d97706 !important; }
+.flatpickr-day.today { border-color: #d97706 !important; }
+</style>
+</head>
+<body class="bg-[#FBF9F5] text-stone-800 p-2 sm:p-4 min-h-screen flex justify-center items-start font-sans">
+<div class="max-w-md w-full bg-white rounded-2xl shadow-sm p-4 sm:p-5 border border-stone-200 my-2 relative">
+<!-- 表頭標題（點擊蛋糕可觸發店長管理密碼輸入，右上角提供試算表連線狀態） -->
+<div class="relative mb-3">
+<!-- 右上角：連線狀態（小尺寸） -->
+<div class="absolute right-0 top-0 z-10">
+<button type="button" id="checkCloudSyncBtn" title="點擊重新檢測試算表連線" class="inline-flex items-center text-[10px] bg-stone-100 hover:bg-stone-200 active:scale-95 text-stone-600 px-2 py-0.5 rounded-full border border-stone-200 transition duration-150 select-none cursor-pointer">
+🔄 檢測中
+</button>
+</div>
+
+<div class="text-center pt-5 sm:pt-3">
+<h1 class="text-lg font-bold text-stone-800 flex items-center justify-center gap-1.5">
+<span id="adminCakeBtn" class="cursor-pointer select-none active:scale-90 transition-transform text-xl p-0.5 rounded hover:bg-stone-100" title="管理設定">🎂</span>
+<span>WUYI 蛋糕訂購預訂單</span>
+</h1>
+<p class="text-[11px] text-stone-500 mt-0.5">填妥後將自動前往 LINE 官方私訊，由客服為您報價確認</p>
+</div>
+</div>
+<!-- 送出成功後的覆蓋畫面（加強防漏單警告） -->
+<div id="successOverlay" class="hidden text-center py-5 space-y-3">
+<div class="text-4xl animate-bounce">📱</div>
+<h2 class="text-lg font-bold text-stone-800">正在為您開啟 LINE 客服...</h2>
+<!-- ⚠️ 關鍵防呆：提醒客人一定要按發送 -->
+<div class="bg-rose-50 border-2 border-rose-300 rounded-xl p-3 text-left">
+<p class="text-xs font-bold text-rose-700 flex items-center gap-1 mb-1">
+<span>⚠️</span> 重要最後一步（請勿漏掉）：
+</p>
+<p class="text-[11px] text-rose-600 leading-relaxed">
+1. 進入 LINE 聊天室後，<strong>務必按下對話框右下角的【傳送鍵】</strong>，我們才收得到訂單喔！<br>
+<span id="overlayStep2">2. 傳送後，請記得隨手<strong>上傳蛋糕參考圖片</strong>方便我們報價。</span>
+</p>
+</div>
+<div class="pt-1 space-y-2">
+<button type="button" id="copyOrderBtn" class="w-full bg-stone-100 hover:bg-stone-200 active:scale-[0.99] text-stone-700 font-bold py-2.5 rounded-xl border border-stone-300 transition duration-200 text-xs flex items-center justify-center gap-1.5 shadow-sm">
+<span>📋</span> <span id="copyOrderBtnText">點此手動複製訂購內容</span>
+</button>
+<a id="lineManualBtn" href="https://a0952015080-netizen.github.io/wuyi-order/#" target="_blank" rel="noopener noreferrer" class="inline-block w-full bg-[#06C755] hover:bg-[#05b34c] text-white font-bold py-3.5 rounded-xl shadow transition duration-200 text-sm">
+👉 若未自動跳轉，請點此開啟 LINE
+</a>
+</div>
+</div>
+<!-- 一頁式表單本體 -->
+<form id="cakeOrderForm" class="space-y-2.5">
+<!-- 1. 尺寸與口味並排 -->
+<div class="grid grid-cols-2 gap-2">
+<div>
+<label class="block text-xs font-semibold mb-1 text-stone-700">蛋糕尺寸 <span class="text-red-500">*</span></label>
+<select id="size" required class="w-full border border-stone-300 rounded-lg p-2 bg-white outline-none focus:border-stone-600 text-xs">
+<option value="">選擇尺寸</option>
+<option value="漢堡盒 (4吋一層夾餡)">漢堡盒 (4吋一層)</option>
+<option value="4 吋整模 (兩層夾餡)">4 吋整模 (兩層)</option>
+<option value="6 吋整模 (兩層夾餡)">6 吋整模 (兩層)</option>
+<option value="8 吋整模 (兩層夾餡)">8 吋整模 (兩層)</option>
+</select>
+</div>
+<div>
+<label class="block text-xs font-semibold mb-1 text-stone-700">蛋糕口味 <span class="text-red-500">*</span></label>
+<select id="flavor" required class="w-full border border-stone-300 rounded-lg p-2 bg-white outline-none focus:border-stone-600 text-xs">
+<option value="">先選尺寸</option>
+</select>
+</div>
+</div>
+<p id="flavorHint" class="text-[10px] text-amber-700 hidden"></p>
+<!-- 2. 需加購項目（已加入互斥防呆） -->
+<div>
+<label class="block text-xs font-semibold mb-1 text-stone-700">需加購（可複選）</label>
+<div class="grid grid-cols-2 gap-1.5 text-xs text-stone-600 bg-stone-50 p-2 rounded-xl border border-stone-200">
+<label class="flex items-center gap-1.5"><input type="checkbox" name="addons" value="2人餐具 $15" class="rounded" /> 2人餐具 $15</label>
+<label class="flex items-center gap-1.5"><input type="checkbox" name="addons" value="5人餐具 $30" class="rounded" /> 5人餐具 $30</label>
+<label class="flex items-center gap-1.5"><input type="checkbox" name="addons" value="10人餐具 $50" class="rounded" /> 10人餐具 $50</label>
+<label class="flex items-center gap-1.5"><input type="checkbox" name="addons" value="保冰袋/劑 $100" class="rounded" /> 保冰袋/劑 $100</label>
+<label class="flex items-center gap-1.5"><input type="checkbox" id="candleCustomCheckbox" name="addons" value="蠟燭" class="rounded" /> 蠟燭 (造型) 🖼️</label>
+<label class="flex items-center gap-1.5"><input type="checkbox" id="topperCheckbox" name="addons" value="生日插牌" class="rounded" /> 生日插牌 🖼️</label>
+<label class="flex items-center gap-1.5"><input type="checkbox" id="candleCheckbox" name="addons" value="數字蠟燭 $30/支" class="rounded" /> 數字蠟燭 $30/支</label>
+<label class="flex items-center gap-1.5"><input type="checkbox" id="noAddonsCheckbox" name="addons" value="無" class="rounded" /> 無加購</label>
+</div>
+
+<!-- 勾選蠟燭後的即時貼心提示卡 -->
+<div id="candleNoticeCard" class="hidden mt-1 p-2 bg-amber-50 rounded-lg border border-amber-200 text-xs text-amber-900 flex items-center justify-between">
+<div class="flex items-center gap-1.5">
+<span>🕯️</span>
+<span class="text-[11px]">已選<strong>蠟燭</strong>（共 99 款），送單後請在 LINE 傳款式截圖</span>
+</div>
+<button type="button" id="reopenCandleModalBtn" class="text-[11px] text-amber-700 underline font-semibold hover:text-amber-900 shrink-0 ml-1 cursor-pointer">看款式圖</button>
+</div>
+
+<!-- 勾選插牌後的即時貼心提示卡 -->
+<div id="topperNoticeCard" class="hidden mt-1 p-2 bg-purple-50 rounded-lg border border-purple-200 text-xs text-purple-900 flex items-center justify-between">
+<div class="flex items-center gap-1.5">
+<span>🎂</span>
+<span class="text-[11px]">已選<strong>生日插牌</strong>（共 37 款），送單後請在 LINE 傳款式截圖</span>
+</div>
+<button type="button" id="reopenTopperModalBtn" class="text-[11px] text-purple-700 underline font-semibold hover:text-purple-900 shrink-0 ml-1 cursor-pointer">看款式圖</button>
+</div>
+
+<!-- 數字蠟燭歲數欄 -->
+<div id="candleField" class="hidden mt-1 p-2 bg-amber-50 rounded-lg border border-amber-200">
+<label class="block text-[11px] font-semibold text-amber-900 mb-0.5">🕯️ 數字蠟燭歲數（必填歲數或填問號）：<span class="text-red-500">*</span></label>
+<input type="text" id="candleDetail" placeholder="例如：28 歲、數字 8、或問號" class="w-full border border-amber-300 rounded p-1.5 bg-white outline-none text-xs" />
+</div>
+</div>
+<!-- 3. 取貨日期與時間並排 -->
+<div class="grid grid-cols-2 gap-2">
+<div>
+<label class="block text-xs font-semibold mb-1 text-stone-700">取貨日期 <span class="text-red-500">*</span></label>
+<input type="text" id="date" placeholder="點擊選擇日期" required readonly class="w-full border border-stone-300 rounded-lg p-2 bg-white cursor-pointer outline-none focus:border-stone-600 text-xs" />
+</div>
+<div>
+<label class="block text-xs font-semibold mb-1 text-stone-700">大約取貨時間 <span class="text-red-500">*</span></label>
+<select id="time" required class="w-full border border-stone-300 rounded-lg p-2 bg-white outline-none focus:border-stone-600 text-xs">
+<option value="">選擇時間</option>
+<option value="15:00">15:00</option>
+<option value="15:30">15:30</option>
+<option value="16:00">16:00</option>
+<option value="16:30">16:30</option>
+<option value="17:00">17:00</option>
+<option value="17:30">17:30</option>
+<option value="18:00">18:00</option>
+<option value="18:30">18:30</option>
+<option value="19:00">19:00</option>
+</select>
+</div>
+</div>
+<!-- 提前預訂防呆與地點 -->
+<div id="bookingRulesInfo" class="p-2 bg-amber-50 rounded-lg border border-amber-200 text-[11px] text-amber-800 space-y-0.5">
+<div>⏳ <strong>預訂須知：</strong>手作新鮮蛋糕<span id="ruleDaysText"><strong>需提前一週預約</strong></span><br>
+<span class="inline-block pl-5 font-medium text-amber-900">不好意思也沒有畫畫的款式喔～</span><br>
+（每日 18:00 截單；週一固定公休）。</div>
+<div>📍 <strong>自取地點：</strong>台南市中西區友愛街９３號</div>
+</div>
+<!-- 4. 訂購人資訊（加強手機格式防呆） -->
+<div class="space-y-2 pt-1 border-t border-stone-100">
+<div>
+<label class="block text-xs font-semibold mb-0.5 text-stone-700">訂購人 LINE 名稱 <span class="text-red-500">*</span></label>
+<input type="text" id="lineName" required placeholder="請填寫您 LINE 的顯示暱稱" class="w-full border border-stone-300 rounded-lg p-2 outline-none focus:border-stone-600 text-xs" />
+</div>
+<div class="grid grid-cols-2 gap-2">
+<div>
+<label class="block text-xs font-semibold mb-0.5 text-stone-700">訂購人姓名 <span class="text-red-500">*</span></label>
+<input type="text" id="name" required placeholder="王小明" class="w-full border border-stone-300 rounded-lg p-2 outline-none focus:border-stone-600 text-xs" />
+</div>
+<div>
+<label class="block text-xs font-semibold mb-0.5 text-stone-700">訂購人電話 <span class="text-red-500">*</span></label>
+<input type="tel" id="phone" required placeholder="0912345678" maxlength="11" class="w-full border border-stone-300 rounded-lg p-2 outline-none focus:border-stone-600 text-xs" />
+</div>
+</div>
+</div>
+<!-- 圖片提醒打勾（必勾選） -->
+<div class="p-2.5 bg-rose-50 rounded-xl border border-rose-200">
+<label class="flex items-start gap-2 cursor-pointer text-xs text-rose-900 font-medium">
+<input type="checkbox" id="photoConfirm" required class="mt-0.5 rounded text-rose-600 w-4 h-4" />
+<span>我已了解：送出訂單後，請在 LINE 聊天室<strong>傳送參考圖片最多三款</strong>以利報價 <span class="text-red-500">*</span></span>
+</label>
+</div>
+<!-- 5. 三個選填客製項目（加上字數限制防呆） -->
+<div class="space-y-2 p-2.5 bg-stone-50 rounded-xl border border-stone-200">
+<div>
+<label class="block text-[11px] font-semibold text-stone-700 mb-0.5">想要的蛋糕體顏色（選填）</label>
+<input type="text" id="cakeColor" maxlength="40" placeholder="例如：如圖款,粉,藍,紫,灰,白(或LINE討論)" class="w-full border border-stone-300 rounded-lg p-2 outline-none focus:border-stone-600 text-xs bg-white" />
+</div>
+<div>
+<div class="flex justify-between items-center mb-0.5">
+<label class="block text-[11px] font-semibold text-stone-700">英文題字內容（限英文或數字最多2-3單字 空間不夠不一定能寫得下喔～）</label>
+<span id="letteringCount" class="text-[10px] text-stone-400">0/22 字 (0/3 單字)</span>
+</div>
+<input type="text" id="lettering" maxlength="22" placeholder="例如：Happy Birthday 28 (限3單字內)" class="w-full border border-stone-300 rounded-lg p-2 outline-none focus:border-stone-600 text-xs bg-white" />
+<p class="text-[10px] text-amber-700 mt-0.5">※ 僅限英數字及空格，上限 22 字（空白鍵也算），限制三個英文單字內</p>
+</div>
+<div>
+<label class="block text-[11px] font-semibold text-stone-700 mb-0.5">其他客製需求（選填）</label>
+<input type="text" id="customNote" maxlength="50" placeholder="如有其他特殊小細節可在此填寫" class="w-full border border-stone-300 rounded-lg p-2 outline-none focus:border-stone-600 text-xs bg-white" />
+</div>
+</div>
+<!-- 6. 送出按鈕 -->
+<div class="pt-1">
+<button type="submit" id="submitBtn" class="w-full bg-[#06C755] hover:bg-[#05b34c] text-white font-bold py-3 rounded-xl shadow transition duration-200 flex items-center justify-center gap-1.5 text-sm">
+<svg class="w-4 h-4 fill-current" viewBox="0 0 24 24"><path d="M24 10.304c0-5.369-5.383-9.738-12-9.738-6.616 0-12 4.369-12 9.738 0 4.814 4.269 8.846 10.035 9.608.391.082.922.258 1.058.59.12.301.079.766.038 1.08l-.164 1.02c-.045.301-.24 1.186 1.049.645 1.291-.539 6.916-4.078 9.436-6.975 1.766-1.972 2.548-3.957 2.548-5.968z"/></svg>
+透過 LINE 送出訂單
+</button>
+</div>
+</form>
+</div>
+<!-- 🎂 管理員彈窗：密碼驗證 & 👑 店長模式日期按鈕設定面板 -->
+<div id="adminModal" class="hidden fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-3 sm:p-4">
+<div class="bg-white rounded-2xl max-w-sm sm:max-w-md w-full p-4 sm:p-5 shadow-2xl border border-stone-200 space-y-3.5 max-h-[95vh] overflow-y-auto">
+<!-- 步驟 1: 輸入密碼 5151 -->
+<div id="adminStepAuth" class="space-y-3">
+<div class="flex items-center justify-between border-b pb-2">
+<h3 class="text-sm font-bold text-stone-800 flex items-center gap-1">
+<span>🎂</span> 驗證店長密碼
+</h3>
+<button type="button" id="adminCloseAuthBtn" class="text-stone-400 hover:text-stone-600 text-lg leading-none">&times;</button>
+</div>
+<p class="text-xs text-stone-600">請輸入管理密碼進入店長日期設定：</p>
+<div>
+<input type="password" id="adminPwdInput" inputmode="numeric" placeholder="請輸入管理密碼" class="w-full border border-stone-300 rounded-lg p-2.5 text-center text-sm font-mono tracking-widest outline-none focus:border-amber-600" />
+<p id="adminPwdError" class="text-[11px] text-red-500 mt-1 hidden text-center">密碼錯誤，請重新輸入！</p>
+</div>
+<div class="grid grid-cols-2 gap-2 pt-1">
+<button type="button" id="adminCancelAuthBtn" class="w-full py-2 bg-stone-100 hover:bg-stone-200 text-stone-700 rounded-lg text-xs font-semibold">取消</button>
+<button type="button" id="adminVerifyBtn" class="w-full py-2 bg-amber-600 hover:bg-amber-700 text-white rounded-lg text-xs font-semibold">進入店長模式</button>
+</div>
+</div>
+<!-- 步驟 2: 👑 店長模式 日曆可預訂/不可預訂 點擊設定面板 -->
+<div id="adminStepPanel" class="hidden space-y-3">
+<div class="flex items-center justify-between border-b pb-2">
+<div>
+<div class="flex items-center gap-2">
+<h3 class="text-sm font-bold text-stone-800 flex items-center gap-1">
+<span>👑</span> 店長模式：日期開放管理
+</h3>
+<span id="cloudSyncStatus" class="text-[10px] bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded-full font-medium">☁️ Google 試算表已連線</span>
+</div>
+<p class="text-[11px] text-stone-500">預設開放一個月，點選後按儲存將自動同步至雲端試算表</p>
+</div>
+<button type="button" id="adminClosePanelBtn" class="text-stone-400 hover:text-stone-600 text-lg leading-none">&times;</button>
+</div>
+<!-- ⚡ 一鍵急件解鎖捷徑 -->
+<div class="p-2.5 bg-amber-50 rounded-xl border border-amber-200">
+<button type="button" id="quickUnlockAllBtn" class="w-full py-2.5 bg-amber-600 hover:bg-amber-700 active:scale-[0.99] text-white rounded-xl text-xs font-bold shadow-sm transition flex items-center justify-center gap-1.5">
+<span>⚡</span> 一鍵急件解鎖（今天起所有日期皆可預訂）
+</button>
+<p class="text-[10px] text-amber-700 text-center mt-1">立刻解除提前一週、週一公休與特定公休限制，急單首選</p>
+</div>
+<!-- 🚫 週一公休開關 -->
+<div class="bg-stone-50 p-2.5 rounded-xl border border-stone-200 flex items-center justify-between">
+<div>
+<label for="settingDisableMonday" class="text-xs font-bold text-stone-700 flex items-center gap-1 cursor-pointer">
+<span>🚫</span> 阻擋週一固定公休
+</label>
+<p class="text-[10px] text-stone-500">取消勾選後即可開放客人選擇週一取貨</p>
+</div>
+<input type="checkbox" id="settingDisableMonday" checked class="w-4 h-4 text-amber-600 rounded cursor-pointer" />
+</div>
+<!-- 點選模式按鈕：可以預訂 vs 不可以預訂 -->
+<div class="space-y-1">
+<label class="block text-xs font-semibold text-stone-700">用按的設定日期（選取動作後點擊日曆）：</label>
+<div class="grid grid-cols-2 gap-2">
+<button type="button" id="brushOpenBtn" class="py-2 px-2 rounded-xl border-2 text-xs font-bold flex items-center justify-center gap-1.5 transition bg-emerald-50 border-emerald-500 text-emerald-800 shadow-sm">
+<span class="w-2.5 h-2.5 rounded-full bg-emerald-500 inline-block"></span>
+按了設為【可以預訂】
+</button>
+<button type="button" id="brushClosedBtn" class="py-2 px-2 rounded-xl border-2 text-xs font-bold flex items-center justify-center gap-1.5 transition bg-white border-stone-200 text-stone-600 hover:bg-rose-50 hover:border-rose-300">
+<span class="w-2.5 h-2.5 rounded-full bg-rose-500 inline-block"></span>
+按了設為【不可預訂】
+</button>
+</div>
+</div>
+<!-- 月份切換導航 -->
+<div class="flex items-center justify-between bg-stone-50 p-2 rounded-xl border border-stone-200">
+<button type="button" id="prevMonthBtn" class="p-1 px-2.5 bg-white border border-stone-300 rounded-lg text-xs font-bold text-stone-700 hover:bg-stone-100">&lt; 上個月</button>
+<span id="calendarMonthTitle" class="text-xs font-bold text-stone-800">2026 年 10 月</span>
+<button type="button" id="nextMonthBtn" class="p-1 px-2.5 bg-white border border-stone-300 rounded-lg text-xs font-bold text-stone-700 hover:bg-stone-100">下個月 &gt;</button>
+</div>
+<!-- 星期表頭 -->
+<div class="grid grid-cols-7 gap-1 text-center text-[11px] font-bold text-stone-500">
+<span class="text-rose-500">日</span>
+<span>一</span>
+<span>二</span>
+<span>三</span>
+<span>四</span>
+<span>五</span>
+<span class="text-amber-600">六</span>
+</div>
+<!-- 日曆格子本體（用按的） -->
+<div id="calendarGrid" class="grid grid-cols-7 gap-1 text-center select-none">
+<!-- JS 動態生成日期格子 -->
+</div>
+<!-- 快捷批次操作 -->
+<div class="pt-1 flex items-center justify-between text-[11px] text-stone-500 border-t border-stone-100">
+<div class="flex items-center gap-2">
+<span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded bg-emerald-500 inline-block"></span>可訂</span>
+<span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded bg-rose-400 inline-block"></span>休假/滿</span>
+</div>
+<div class="flex items-center gap-2">
+<button type="button" id="adminQuickAllOpenBtn" class="text-emerald-700 font-bold hover:underline">⚡ 本月全開</button>
+<button type="button" id="adminQuickMonCloseBtn" class="text-stone-600 hover:underline">🚫 週一全休</button>
+</div>
+</div>
+<!-- 儲存與恢復按鈕 -->
+<div class="grid grid-cols-2 gap-2 pt-2 border-t border-stone-100">
+<button type="button" id="adminResetDefaultBtn" class="w-full py-2.5 bg-stone-100 hover:bg-stone-200 text-stone-700 rounded-xl text-xs font-semibold">恢復原廠預設</button>
+<button type="button" id="adminSaveSettingsBtn" class="w-full py-2.5 bg-emerald-600 hover:bg-emerald-700 active:scale-[0.99] text-white rounded-xl text-xs font-bold shadow-md transition flex items-center justify-center gap-1">
+<span>☁️ 儲存並套用日曆</span>
+</button>
+</div>
+</div>
+</div>
+</div>
+
+<!-- 🖼️ 加購款式挑選彈窗 (生日插牌 / 蠟燭) -->
+<div id="addonImageModal" class="hidden fixed inset-0 bg-black/75 z-50 flex items-center justify-center p-2.5 sm:p-4">
+<div class="bg-white rounded-2xl max-w-sm sm:max-w-md w-full p-4 shadow-2xl border border-stone-200 space-y-3 max-h-[92vh] flex flex-col">
+<!-- 標頭 -->
+<div class="flex items-center justify-between border-b pb-2 flex-shrink-0">
+<h3 id="addonModalTitle" class="text-sm font-bold text-stone-800 flex items-center gap-1.5">
+<span id="addonModalIcon">🎂</span>
+<span id="addonModalTitleText">款式挑選</span>
+</h3>
+<div class="flex items-center gap-1.5">
+<button type="button" class="closeAddonModalBtn text-xs bg-stone-100 hover:bg-stone-200 text-stone-700 font-semibold px-2 py-1 rounded-lg border border-stone-300 flex items-center gap-1 transition cursor-pointer" title="回到上一頁">
+<span>⬅️</span> 回到上一頁
+</button>
+<button type="button" class="closeAddonModalBtn text-stone-400 hover:text-stone-700 text-2xl leading-none px-1 rounded cursor-pointer">&times;</button>
+</div>
+</div>
+
+<!-- 說明文字 -->
+<div id="addonModalNotice" class="p-2.5 bg-amber-50 rounded-xl border border-amber-200 text-xs text-amber-900 leading-relaxed flex-shrink-0">
+</div>
+
+<!-- 圖片展示容器（支援上下滑動與點擊開啟大圖） -->
+<div class="flex-1 overflow-y-auto rounded-xl border border-stone-200 bg-stone-100 p-1 flex flex-col items-center justify-center min-h-[250px] relative select-none">
+<img id="addonModalImg" src="" alt="款式價格圖" class="w-full h-auto object-contain rounded-lg shadow-sm cursor-zoom-in" title="點擊放大檢視" />
+<div id="addonImgFallback" class="hidden p-6 text-center text-xs text-stone-500">
+<p class="text-3xl mb-1">🖼️</p>
+<p class="font-bold text-stone-700 text-sm" id="addonFallbackTitle">款式圖檔載入中</p>
+<p class="text-[11px] text-stone-500 mt-1">若已有款式截圖，送單後請於 LINE 官方聊天室傳送即可！</p>
+</div>
+<button type="button" id="addonOpenFullImg" class="mt-2 mb-1 text-xs text-amber-800 bg-amber-50 hover:bg-amber-100 border border-amber-300 font-bold px-3 py-1.5 rounded-full flex items-center gap-1.5 cursor-pointer shadow-xs transition">
+<span>🔍</span> 點此另開視窗放大圖
+</button>
+</div>
+
+<!-- 底部操作按鈕（包含回到上一頁與確認） -->
+<div class="pt-1 flex-shrink-0 grid grid-cols-2 gap-2">
+<button type="button" class="closeAddonModalBtn w-full py-2.5 bg-stone-100 hover:bg-stone-200 active:scale-[0.99] text-stone-700 rounded-xl text-xs font-semibold border border-stone-300 transition flex items-center justify-center gap-1 cursor-pointer">
+<span>⬅️</span> 回到上一頁
+</button>
+<button type="button" id="confirmAddonModalBtn" class="w-full py-2.5 bg-emerald-600 hover:bg-emerald-700 active:scale-[0.99] text-white rounded-xl text-xs font-bold shadow-md transition flex items-center justify-center gap-1.5 cursor-pointer">
+<span>✅</span> 我知道了傳截圖
+</button>
+</div>
+</div>
+</div>
+<script>
+const LINE_OA_ID = "@230fpemy";
+// Google 試算表（Google Apps Script 雲端同步網址）
+const GAS_CALENDAR_API = "https://script.google.com/macros/s/AKfycbzVxDkFO8UDZHUZYhiwGSFsTU4v6Ilbp0mgLXHEiXtDYYv_9p3epdF_y1IoWwSalqVx/exec";
+
+// 預設公休與預約規則（預設開放一個月、提前一週預約、週一固定公休）
+const DEFAULT_CLOSED_DATES = ["2026-10-27", "2026-11-24", "2026-12-01"];
+let defaultPreorderDays = 7;
+const currentHour = new Date().getHours();
+if (currentHour >= 18) {
+defaultPreorderDays += 1; // 超過傍晚 18:00 截單，需多加 1 天備料
+}
+
+// 狀態標準化工具（支援字串 'open'/'closed' 與布林值 true/false）
+function normalizeStatus(val) {
+if (val === true || val === 'open') return 'open';
+if (val === false || val === 'closed') return 'closed';
+return val;
+}
+
+// 阻擋週一固定公休開關狀態（預設開啟阻擋）
+let disableMondaySetting = true;
+try {
+const savedMon = localStorage.getItem("wuyi_cake_disable_monday_v1");
+if (savedMon !== null) {
+disableMondaySetting = JSON.parse(savedMon);
+}
+} catch(e) {}
+
+// 儲存店長自訂的日期狀態 (key: "YYYY-MM-DD", value: "open" | "closed")
+let calendarDateStatus = {};
+try {
+const saved = localStorage.getItem("wuyi_cake_date_status_v1");
+if (saved) {
+const parsed = JSON.parse(saved);
+for (const k in parsed) {
+calendarDateStatus[k] = normalizeStatus(parsed[k]);
+}
+}
+} catch(e) {}
+
+const standardFlavors = [
+"A 原味戚風＋藍莓果醬&藍莓＋豆乳奶凍＋原味奶油",
+"B 可可戚風＋當季水果＋Oreo巧克力脆＋Oreo鹹奶油",
+"C 伯爵戚風＋鹽之花焦糖核桃＋可可奶凍＋原味奶油",
+"D 焙茶戚風＋當季水果＋芝麻奶凍＋原味奶油",
+"E 檸檬戚風＋當季水果＋焙茶奶凍＋原味奶油",
+"F 可可戚風＋可可奶凍＋Oreo巧克力脆＋原味奶油"
+];
+const burgerFlavors = [
+"1. 原味戚風＋當季水果＋原味奶油",
+"2. 可可戚風＋Oreo巧克力脆＋原味奶油",
+"3. 伯爵戚風＋鹽之花焦糖核桃＋原味奶油",
+"4. 焙茶戚風＋當季水果＋原味奶油"
+];
+const sizeSelect = document.getElementById("size");
+const flavorSelect = document.getElementById("flavor");
+const flavorHint = document.getElementById("flavorHint");
+const candleCheckbox = document.getElementById("candleCheckbox");
+const candleField = document.getElementById("candleField");
+const candleDetail = document.getElementById("candleDetail");
+const noAddonsCheckbox = document.getElementById("noAddonsCheckbox");
+const otherAddons = document.querySelectorAll('input[name="addons"]:not(#noAddonsCheckbox)');
+
+// 加購項目互斥防呆
+noAddonsCheckbox.addEventListener("change", function() {
+if (this.checked) {
+otherAddons.forEach(cb => { cb.checked = false; });
+candleField.classList.add("hidden");
+candleDetail.value = "";
+if (topperNoticeCard) topperNoticeCard.classList.add("hidden");
+if (candleNoticeCard) candleNoticeCard.classList.add("hidden");
+}
+});
+otherAddons.forEach(cb => {
+cb.addEventListener("change", function() {
+if (this.checked && noAddonsCheckbox.checked) {
+noAddonsCheckbox.checked = false;
+}
+});
+});
+
+// 生日插牌 & 造型蠟燭 款式彈窗控制
+const topperCheckbox = document.getElementById("topperCheckbox");
+const candleCustomCheckbox = document.getElementById("candleCustomCheckbox");
+const topperNoticeCard = document.getElementById("topperNoticeCard");
+const candleNoticeCard = document.getElementById("candleNoticeCard");
+const reopenTopperModalBtn = document.getElementById("reopenTopperModalBtn");
+const reopenCandleModalBtn = document.getElementById("reopenCandleModalBtn");
+
+const addonImageModal = document.getElementById("addonImageModal");
+const addonModalIcon = document.getElementById("addonModalIcon");
+const addonModalTitleText = document.getElementById("addonModalTitleText");
+const addonModalNotice = document.getElementById("addonModalNotice");
+const addonModalImg = document.getElementById("addonModalImg");
+const addonOpenFullImg = document.getElementById("addonOpenFullImg");
+const addonImgFallback = document.getElementById("addonImgFallback");
+const addonFallbackTitle = document.getElementById("addonFallbackTitle");
+const closeAddonModalBtn = document.getElementById("closeAddonModalBtn");
+const confirmAddonModalBtn = document.getElementById("confirmAddonModalBtn");
+
+function openAddonModal(type) {
+if (type === 'topper') {
+addonModalIcon.innerText = "🎂";
+addonModalTitleText.innerText = "生日插牌款式一覽（共 37 款）";
+addonModalNotice.innerHTML = `
+<p class="font-bold text-amber-950 flex items-center gap-1 mb-0.5">
+<span>💡</span> 挑選與傳送說明（共 37 款）：
+</p>
+<p class="text-[11px] leading-relaxed text-amber-900">
+圖片中共有 <strong>37 款精緻生日插牌</strong>可挑選！<br>
+完成表單送出後，請於<strong>進入 LINE 官方對話中，直接貼上您挑選的那一款插牌【截圖】</strong>，由客服為您確認備貨與報價喔！
+</p>
+`;
+addonModalImg.src = "插排價格.png";
+addonOpenFullImg.href = "插排價格.png";
+addonFallbackTitle.innerText = "插排價格.png 款式圖";
+} else if (type === 'candle') {
+addonModalIcon.innerText = "🕯️";
+addonModalTitleText.innerText = "蠟燭款式一覽（共 99 款）";
+addonModalNotice.innerHTML = `
+<p class="font-bold text-amber-950 flex items-center gap-1 mb-0.5">
+<span>💡</span> 挑選與傳送說明（共 99 款）：
+</p>
+<p class="text-[11px] leading-relaxed text-amber-900">
+圖片中共有 <strong>99 款造型蠟燭</strong>可挑選（⚠️ <strong>右下角藍框內之一般配件不包含</strong>）！<br>
+完成表單送出後，請於<strong>進入 LINE 官方對話中，直接貼上您挑選的那一款蠟燭【截圖】</strong>，由客服為您確認備貨與報價喔！
+</p>
+`;
+addonModalImg.src = "蠟燭價格.png";
+addonOpenFullImg.href = "蠟燭價格.png";
+addonFallbackTitle.innerText = "蠟燭價格.png 款式圖";
+}
+
+addonModalImg.classList.remove("hidden");
+addonImgFallback.classList.add("hidden");
+
+addonModalImg.onerror = function() {
+this.classList.add("hidden");
+addonImgFallback.classList.remove("hidden");
+};
+
+addonImageModal.classList.remove("hidden");
+}
+
+function closeAddonModal() {
+addonImageModal.classList.add("hidden");
+}
+
+document.querySelectorAll(".closeAddonModalBtn").forEach(btn => {
+btn.addEventListener("click", closeAddonModal);
+});
+if (confirmAddonModalBtn) confirmAddonModalBtn.addEventListener("click", closeAddonModal);
+if (addonImageModal) {
+addonImageModal.addEventListener("click", function(e) {
+if (e.target === addonImageModal) closeAddonModal();
+});
+}
+
+// 另開視窗放大檢視大圖（帶有頂部與底部「回到上一頁」按鈕）
+function openImageInViewerWindow(imgSrc, title) {
+if (!imgSrc) return;
+const viewerWin = window.open('', '_blank');
+if (!viewerWin) {
+window.open(imgSrc, '_blank');
+return;
+}
+const htmlContent = `<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=3.0, user-scalable=yes">
+<title>${title} - 超清大圖檢視</title>
+<script src="https://cdn.tailwindcss.com"><\/script>
+<style>
+body { background: #1c1917; color: #f5f5f4; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+</style>
+</head>
+<body class="min-h-screen flex flex-col">
+<!-- 頂部固定導覽列（帶回到上一頁按鈕） -->
+<header class="sticky top-0 z-50 bg-stone-900/95 backdrop-blur border-b border-stone-800 px-3 py-2.5 sm:px-4 sm:py-3 flex items-center justify-between shadow-lg">
+<button type="button" onclick="if(window.history.length > 1){ window.history.back(); } else { window.close(); }" class="flex items-center gap-1.5 bg-amber-600 hover:bg-amber-700 active:scale-95 text-white font-bold text-xs sm:text-sm px-3.5 py-2 rounded-xl transition shadow cursor-pointer">
+<span>⬅️</span> 回到上一頁 (返回預訂單)
+</button>
+<span class="text-xs sm:text-sm font-bold text-stone-200 truncate mx-2">${title}</span>
+<button type="button" onclick="window.close()" class="text-stone-400 hover:text-white text-xs bg-stone-800 hover:bg-stone-700 px-3 py-2 rounded-xl border border-stone-700 cursor-pointer">
+關閉視窗 ✕
+</button>
+</header>
+
+<!-- 大圖展示區（支援手機手勢雙指放大） -->
+<main class="flex-1 p-2 sm:p-4 flex flex-col items-center justify-start overflow-auto">
+<p class="text-[11px] text-stone-400 my-2 text-center">💡 支援手機雙指手勢放大與滑動拖曳，可細看款式細節</p>
+<img src="${imgSrc}" alt="${title}" class="max-w-full h-auto rounded-xl shadow-2xl object-contain border border-stone-800" />
+
+<!-- 底部回到上一頁按鈕 -->
+<div class="my-6 pb-6 text-center">
+<button type="button" onclick="if(window.history.length > 1){ window.history.back(); } else { window.close(); }" class="inline-flex items-center gap-1.5 bg-amber-600 hover:bg-amber-700 active:scale-95 text-white font-bold text-xs sm:text-sm px-5 py-2.5 rounded-xl transition shadow cursor-pointer">
+<span>⬅️</span> 回到上一頁 (返回預訂單)
+</button>
+</div>
+</main>
+</body>
+</html>`;
+
+viewerWin.document.open();
+viewerWin.document.write(htmlContent);
+viewerWin.document.close();
+}
+
+// 點擊「另開視窗放大圖」或點擊圖片，皆開啟附帶「回到上一頁」按鈕的專用檢視頁面
+if (addonOpenFullImg) {
+addonOpenFullImg.addEventListener("click", function(e) {
+e.preventDefault();
+openImageInViewerWindow(addonModalImg.src, addonModalTitleText.innerText);
+});
+}
+if (addonModalImg) {
+addonModalImg.addEventListener("click", function() {
+if (this.src && !this.classList.contains("hidden")) {
+openImageInViewerWindow(this.src, addonModalTitleText.innerText);
+}
+});
+}
+
+// 勾選生日插牌觸發彈窗
+if (topperCheckbox) {
+topperCheckbox.addEventListener("change", function() {
+if (this.checked) {
+if (topperNoticeCard) topperNoticeCard.classList.remove("hidden");
+openAddonModal('topper');
+} else {
+if (topperNoticeCard) topperNoticeCard.classList.add("hidden");
+}
+});
+}
+
+// 勾選蠟燭觸發彈窗
+if (candleCustomCheckbox) {
+candleCustomCheckbox.addEventListener("change", function() {
+if (this.checked) {
+if (candleNoticeCard) candleNoticeCard.classList.remove("hidden");
+openAddonModal('candle');
+} else {
+if (candleNoticeCard) candleNoticeCard.classList.add("hidden");
+}
+});
+}
+
+// 重新查看款式圖按鈕
+if (reopenTopperModalBtn) {
+reopenTopperModalBtn.addEventListener("click", () => openAddonModal('topper'));
+}
+if (reopenCandleModalBtn) {
+reopenCandleModalBtn.addEventListener("click", () => openAddonModal('candle'));
+}
+
+// 數字蠟燭展開
+candleCheckbox.addEventListener("change", function() {
+if (this.checked) {
+candleField.classList.remove("hidden");
+candleDetail.focus();
+} else {
+candleField.classList.add("hidden");
+candleDetail.value = "";
+}
+});
+
+// 英文題字輸入限制：僅限英數字與空格，最多 22 字（空白鍵也算），限三個英文單字內
+const letteringInput = document.getElementById("lettering");
+const letteringCount = document.getElementById("letteringCount");
+if (letteringInput) {
+letteringInput.addEventListener("input", function() {
+const filtered = this.value.replace(/[^a-zA-Z0-9\s]/g, "").slice(0, 22);
+if (this.value !== filtered) {
+this.value = filtered;
+}
+const words = this.value.trim().split(/\s+/).filter(w => w.length > 0);
+if (letteringCount) {
+if (words.length > 3) {
+letteringCount.className = "text-[10px] text-red-500 font-bold";
+letteringCount.innerText = `${this.value.length}/22 字 (${words.length}/3 單字 ⚠️已超額)`;
+} else {
+letteringCount.className = "text-[10px] text-stone-400";
+letteringCount.innerText = `${this.value.length}/22 字 (${words.length}/3 單字)`;
+}
+}
+});
+}
+
+// 格式化 YYYY-MM-DD
+const formatYMD = (d) => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+
+// 取得日期的預設開放狀態（若店長未手動點選覆蓋）
+function getDefaultStatus(dStr) {
+const parts = dStr.split('-');
+const d = new Date(parseInt(parts[0], 10), parseInt(parts[1], 10) - 1, parseInt(parts[2], 10));
+const today = new Date();
+today.setHours(0,0,0,0);
+d.setHours(0,0,0,0);
+// 過去日期不可選
+if (d < today) return 'past';
+// 預設開放一個月範圍（超過一個月預設為 closed）
+const oneMonthAhead = new Date(today.getFullYear(), today.getMonth() + 1, today.getDate());
+if (d > oneMonthAhead) return 'closed';
+// 提前一週預約防呆（需提前 7 天）
+const diffTime = d.getTime() - today.getTime();
+const diffDays = Math.round(diffTime / (1000 * 3600 * 24));
+if (diffDays < defaultPreorderDays) return 'closed';
+// 🚫 週一固定公休開關（勾選時阻擋週一，取消勾選則開放週一）
+if (disableMondaySetting && d.getDay() === 1) return 'closed';
+// 特定公休日
+if (DEFAULT_CLOSED_DATES.includes(dStr)) return 'closed';
+return 'open';
+}
+
+// 綜合判斷日期狀態
+function getDateStatus(dStr) {
+if (calendarDateStatus[dStr] !== undefined) {
+const s = normalizeStatus(calendarDateStatus[dStr]);
+if (s === 'open' || s === 'closed') return s;
+}
+return getDefaultStatus(dStr);
+}
+
+// 初始化與重建客人預訂日曆
+let fpInstance = null;
+function initCalendar() {
+const now = new Date();
+now.setHours(0,0,0,0);
+// 預設開放一個月日期
+let maxBookingDate = new Date(now.getFullYear(), now.getMonth() + 1, now.getDate());
+// 若店長在一個月外有額外設定「可預訂」，自動延伸上限至該日期
+for (const dStr in calendarDateStatus) {
+if (normalizeStatus(calendarDateStatus[dStr]) === 'open') {
+const parts = dStr.split('-');
+const d = new Date(parseInt(parts[0], 10), parseInt(parts[1], 10) - 1, parseInt(parts[2], 10));
+if (d > maxBookingDate) maxBookingDate = d;
+}
+}
+if (fpInstance) {
+fpInstance.destroy();
+}
+fpInstance = flatpickr("#date", {
+locale: {
+firstDayOfWeek: 0,
+weekdays: { shorthand: ["日", "一", "二", "三", "四", "五", "六"], longhand: ["週日", "週一", "週二", "週三", "週四", "週五", "週六"] },
+months: { shorthand: ["1月", "2月", "3月", "4月", "5月", "6月", "7月", "8月", "9月", "10月", "11月", "12月"], longhand: ["一月", "二月", "三月", "四月", "五月", "六月", "七月", "八月", "九月", "十月", "十一月", "十二月"] }
+},
+minDate: formatYMD(now),
+maxDate: formatYMD(maxBookingDate),
+dateFormat: "Y-m-d",
+disable: [
+function(date) {
+const dStr = formatYMD(date);
+const status = getDateStatus(dStr);
+return status !== 'open'; // 只要不是 open 一律禁止點選
+}
+]
+});
+}
+
+// 初次啟動日曆（先吃本機快取）
+initCalendar();
+
+// 尺寸連動口味
+sizeSelect.addEventListener("change", function() {
+const val = this.value;
+flavorSelect.innerHTML = '<option value="">請選擇口味</option>';
+if (val.includes("整模")) {
+flavorHint.classList.remove("hidden");
+flavorHint.innerText = "✨ 口味固定，當季水果為藍莓或綠葡萄";
+standardFlavors.forEach(item => {
+const opt = document.createElement("option");
+opt.value = item;
+opt.textContent = item;
+flavorSelect.appendChild(opt);
+});
+} else if (val.includes("漢堡盒")) {
+flavorHint.classList.remove("hidden");
+flavorHint.innerText = "✨ 口味固定，當季水果為藍莓或綠葡萄";
+burgerFlavors.forEach(item => {
+const opt = document.createElement("option");
+opt.value = item;
+opt.textContent = item;
+flavorSelect.appendChild(opt);
+});
+} else {
+flavorHint.classList.add("hidden");
+flavorSelect.innerHTML = '<option value="">先選尺寸</option>';
+}
+});
+
+// ============================================
+// 🎂 蛋糕圖案點擊 -> 密碼驗證 5151 -> 👑 店長模式
+// ============================================
+const adminCakeBtn = document.getElementById("adminCakeBtn");
+const adminModal = document.getElementById("adminModal");
+const adminStepAuth = document.getElementById("adminStepAuth");
+const adminStepPanel = document.getElementById("adminStepPanel");
+const adminPwdInput = document.getElementById("adminPwdInput");
+const adminPwdError = document.getElementById("adminPwdError");
+const adminVerifyBtn = document.getElementById("adminVerifyBtn");
+const adminCancelAuthBtn = document.getElementById("adminCancelAuthBtn");
+const adminCloseAuthBtn = document.getElementById("adminCloseAuthBtn");
+const adminClosePanelBtn = document.getElementById("adminClosePanelBtn");
+const quickUnlockAllBtn = document.getElementById("quickUnlockAllBtn");
+const settingDisableMonday = document.getElementById("settingDisableMonday");
+const brushOpenBtn = document.getElementById("brushOpenBtn");
+const brushClosedBtn = document.getElementById("brushClosedBtn");
+const prevMonthBtn = document.getElementById("prevMonthBtn");
+const nextMonthBtn = document.getElementById("nextMonthBtn");
+const calendarMonthTitle = document.getElementById("calendarMonthTitle");
+const calendarGrid = document.getElementById("calendarGrid");
+const adminQuickAllOpenBtn = document.getElementById("adminQuickAllOpenBtn");
+const adminQuickMonCloseBtn = document.getElementById("adminQuickMonCloseBtn");
+const adminSaveSettingsBtn = document.getElementById("adminSaveSettingsBtn");
+const adminResetDefaultBtn = document.getElementById("adminResetDefaultBtn");
+const cloudSyncStatus = document.getElementById("cloudSyncStatus");
+
+// 當前筆刷動作：'open'（可以預訂） 或 'closed'（不可預訂）
+let currentBrush = 'open';
+// 瀏覽的年月
+const todayObj = new Date();
+let viewYear = todayObj.getFullYear();
+let viewMonth = todayObj.getMonth();
+
+// 切換筆刷狀態樣式
+function setBrush(mode) {
+currentBrush = mode;
+if (mode === 'open') {
+brushOpenBtn.className = "py-2 px-2 rounded-xl border-2 text-xs font-bold flex items-center justify-center gap-1.5 transition bg-emerald-50 border-emerald-500 text-emerald-800 shadow-sm";
+brushClosedBtn.className = "py-2 px-2 rounded-xl border-2 text-xs font-bold flex items-center justify-center gap-1.5 transition bg-white border-stone-200 text-stone-600 hover:bg-rose-50 hover:border-rose-300";
+} else {
+brushClosedBtn.className = "py-2 px-2 rounded-xl border-2 text-xs font-bold flex items-center justify-center gap-1.5 transition bg-rose-50 border-rose-500 text-rose-800 shadow-sm";
+brushOpenBtn.className = "py-2 px-2 rounded-xl border-2 text-xs font-bold flex items-center justify-center gap-1.5 transition bg-white border-stone-200 text-stone-600 hover:bg-emerald-50 hover:border-emerald-300";
+}
+}
+brushOpenBtn.addEventListener("click", () => setBrush('open'));
+brushClosedBtn.addEventListener("click", () => setBrush('closed'));
+
+// 🚫 週一公休開關切換
+settingDisableMonday.addEventListener("change", function() {
+disableMondaySetting = this.checked;
+renderAdminCalendar();
+});
+
+// ⚡ 一鍵急件解鎖：立刻解除提前一週、週一公休與公休限制
+quickUnlockAllBtn.addEventListener("click", function() {
+disableMondaySetting = false;
+settingDisableMonday.checked = false;
+const today = new Date();
+today.setHours(0,0,0,0);
+const oneMonthAhead = new Date(today.getFullYear(), today.getMonth() + 1, today.getDate());
+// 將今天起到一個月內所有日期皆標記為 open
+for (let d = new Date(today); d <= oneMonthAhead; d.setDate(d.getDate() + 1)) {
+const dStr = formatYMD(d);
+calendarDateStatus[dStr] = 'open';
+}
+renderAdminCalendar();
+alert("🎉 已一鍵解鎖！今天起到未來一個月的所有日期皆可預訂（包含今天、明天、週一與公休日）。\n請點擊下方「儲存並套用日曆」同步至 Google 試算表！");
+});
+
+// 渲染店長日曆表格（用按的）
+function renderAdminCalendar() {
+calendarMonthTitle.innerText = `${viewYear} 年 ${viewMonth + 1} 月`;
+calendarGrid.innerHTML = "";
+const firstDayIndex = new Date(viewYear, viewMonth, 1).getDay();
+const totalDays = new Date(viewYear, viewMonth + 1, 0).getDate();
+const today = new Date();
+today.setHours(0,0,0,0);
+// 補上月初空白格
+for (let i = 0; i < firstDayIndex; i++) {
+const emptyCell = document.createElement("div");
+emptyCell.className = "h-11";
+calendarGrid.appendChild(emptyCell);
+}
+// 逐日渲染
+for (let day = 1; day <= totalDays; day++) {
+const dStr = `${viewYear}-${String(viewMonth + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+const thisDate = new Date(viewYear, viewMonth, day);
+thisDate.setHours(0,0,0,0);
+const isPast = thisDate < today;
+const cell = document.createElement("div");
+cell.className = "h-11 rounded-lg flex flex-col items-center justify-center transition p-0.5";
+if (isPast) {
+cell.className += " bg-stone-100 text-stone-300 cursor-not-allowed border border-transparent";
+cell.innerHTML = `<span class="text-xs">${day}</span><span class="text-[9px] leading-none">-</span>`;
+} else {
+const status = getDateStatus(dStr);
+cell.dataset.date = dStr;
+if (status === 'open') {
+cell.className += " bg-emerald-50 text-emerald-800 border-2 border-emerald-400 font-bold hover:brightness-95 cursor-pointer shadow-xs";
+cell.innerHTML = `<span class="text-xs leading-tight">${day}</span><span class="text-[9px] text-emerald-600 leading-none font-medium">可訂</span>`;
+} else {
+cell.className += " bg-rose-50 text-rose-500 border border-rose-200 hover:brightness-95 cursor-pointer line-through";
+cell.innerHTML = `<span class="text-xs leading-tight">${day}</span><span class="text-[9px] text-rose-400 leading-none no-underline font-medium">休</span>`;
+}
+// 點擊事件：直接用按的切換狀態！
+cell.addEventListener("click", function() {
+const currentStatus = getDateStatus(dStr);
+if (currentStatus !== currentBrush) {
+calendarDateStatus[dStr] = currentBrush;
+} else {
+calendarDateStatus[dStr] = currentBrush === 'open' ? 'closed' : 'open';
+}
+renderAdminCalendar();
+});
+}
+calendarGrid.appendChild(cell);
+}
+}
+
+// 月份切換按鈕
+prevMonthBtn.addEventListener("click", function() {
+viewMonth--;
+if (viewMonth < 0) {
+viewMonth = 11;
+viewYear--;
+}
+renderAdminCalendar();
+});
+nextMonthBtn.addEventListener("click", function() {
+viewMonth++;
+if (viewMonth > 11) {
+viewMonth = 0;
+viewYear++;
+}
+renderAdminCalendar();
+});
+
+// 快捷操作：本月全開
+adminQuickAllOpenBtn.addEventListener("click", function() {
+const totalDays = new Date(viewYear, viewMonth + 1, 0).getDate();
+const today = new Date();
+today.setHours(0,0,0,0);
+for (let day = 1; day <= totalDays; day++) {
+const thisDate = new Date(viewYear, viewMonth, day);
+thisDate.setHours(0,0,0,0);
+if (thisDate >= today) {
+const dStr = `${viewYear}-${String(viewMonth + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+calendarDateStatus[dStr] = 'open';
+}
+}
+renderAdminCalendar();
+});
+
+// 快捷操作：週一全休
+adminQuickMonCloseBtn.addEventListener("click", function() {
+const totalDays = new Date(viewYear, viewMonth + 1, 0).getDate();
+const today = new Date();
+today.setHours(0,0,0,0);
+for (let day = 1; day <= totalDays; day++) {
+const thisDate = new Date(viewYear, viewMonth, day);
+thisDate.setHours(0,0,0,0);
+if (thisDate >= today && thisDate.getDay() === 1) {
+const dStr = `${viewYear}-${String(viewMonth + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+calendarDateStatus[dStr] = 'closed';
+}
+}
+renderAdminCalendar();
+});
+
+// 全形轉半形
+function toHalfWidth(str) {
+return (str || "").replace(/[０-９]/g, function(c) {
+return String.fromCharCode(c.charCodeAt(0) - 0xfee0);
+}).trim();
+}
+
+// 點擊蛋糕圖案開啟彈窗
+adminCakeBtn.addEventListener("click", function() {
+adminModal.classList.remove("hidden");
+adminStepAuth.classList.remove("hidden");
+adminStepPanel.classList.add("hidden");
+adminPwdError.classList.add("hidden");
+adminPwdInput.value = "";
+setTimeout(() => adminPwdInput.focus(), 100);
+});
+
+// 關閉彈窗
+function closeAdminModal() {
+adminModal.classList.add("hidden");
+adminPwdInput.value = "";
+adminPwdError.classList.add("hidden");
+}
+adminCancelAuthBtn.addEventListener("click", closeAdminModal);
+adminCloseAuthBtn.addEventListener("click", closeAdminModal);
+adminClosePanelBtn.addEventListener("click", closeAdminModal);
+
+// 驗證密碼 5151
+function verifyPassword() {
+const pwd = toHalfWidth(adminPwdInput.value);
+if (pwd === "5151") {
+adminStepAuth.classList.add("hidden");
+adminStepPanel.classList.remove("hidden");
+settingDisableMonday.checked = disableMondaySetting;
+viewYear = todayObj.getFullYear();
+viewMonth = todayObj.getMonth();
+setBrush('open');
+renderAdminCalendar();
+} else {
+adminPwdError.classList.remove("hidden");
+adminPwdInput.focus();
+adminPwdInput.select();
+}
+}
+adminVerifyBtn.addEventListener("click", verifyPassword);
+adminPwdInput.addEventListener("keydown", function(e) {
+if (e.key === "Enter") {
+e.preventDefault();
+verifyPassword();
+}
+});
+
+// ============================================
+// ☁️ Google 試算表 (Google Apps Script) 雲端連線與同步
+// ============================================
+const checkCloudSyncBtn = document.getElementById("checkCloudSyncBtn");
+
+// 更新右上角簡潔狀態標籤
+function updateSyncStatusUI(status) {
+if (!checkCloudSyncBtn) return;
+if (status === "checking") {
+checkCloudSyncBtn.disabled = true;
+checkCloudSyncBtn.innerHTML = "🔄 檢測中";
+checkCloudSyncBtn.className = "inline-flex items-center text-[10px] bg-amber-50 text-amber-700 px-2 py-0.5 rounded-full border border-amber-200 transition duration-150 select-none cursor-pointer";
+} else if (status === "online") {
+checkCloudSyncBtn.disabled = false;
+checkCloudSyncBtn.innerHTML = "🟢 連線正常";
+checkCloudSyncBtn.className = "inline-flex items-center text-[10px] bg-emerald-50 text-emerald-700 px-2 py-0.5 rounded-full border border-emerald-200 transition duration-150 select-none cursor-pointer hover:bg-emerald-100";
+} else if (status === "offline") {
+checkCloudSyncBtn.disabled = false;
+checkCloudSyncBtn.innerHTML = "🔴 連線中斷";
+checkCloudSyncBtn.className = "inline-flex items-center text-[10px] bg-rose-50 text-rose-600 px-2 py-0.5 rounded-full border border-rose-200 transition duration-150 select-none cursor-pointer hover:bg-rose-100";
+}
+}
+
+// 檢查 Google 試算表連線狀態與同步日曆
+async function checkCloudConnection(isManualClick = false) {
+updateSyncStatusUI("checking");
+if (cloudSyncStatus) {
+cloudSyncStatus.innerHTML = '<span class="animate-spin inline-block mr-1">🔄</span>同步中...';
+cloudSyncStatus.className = "text-[10px] bg-amber-100 text-amber-800 px-2 py-0.5 rounded-full font-medium flex items-center";
+}
+
+try {
+const res = await fetch(GAS_CALENDAR_API + "?t=" + Date.now(), { method: "GET" });
+if (!res.ok) throw new Error("HTTP " + res.status);
+const json = await res.json();
+if (json && (json.status === "success" || json.data)) {
+const data = json.data || json;
+if (typeof data.disableMonday === "boolean") {
+disableMondaySetting = data.disableMonday;
+if (settingDisableMonday) settingDisableMonday.checked = disableMondaySetting;
+localStorage.setItem("wuyi_cake_disable_monday_v1", JSON.stringify(disableMondaySetting));
+}
+if (data.calendarDateStatus && typeof data.calendarDateStatus === "object") {
+for (const k in data.calendarDateStatus) {
+calendarDateStatus[k] = normalizeStatus(data.calendarDateStatus[k]);
+}
+}
+if (Array.isArray(data.closedDates)) {
+data.closedDates.forEach(d => {
+if (!calendarDateStatus[d]) calendarDateStatus[d] = 'closed';
+});
+}
+if (Array.isArray(data.specialOpenDates)) {
+data.specialOpenDates.forEach(d => {
+if (!calendarDateStatus[d]) calendarDateStatus[d] = 'open';
+});
+}
+localStorage.setItem("wuyi_cake_date_status_v1", JSON.stringify(calendarDateStatus));
+initCalendar();
+if (!adminModal.classList.contains("hidden") && !adminStepPanel.classList.contains("hidden")) {
+renderAdminCalendar();
+}
+
+updateSyncStatusUI("online");
+if (cloudSyncStatus) {
+cloudSyncStatus.innerHTML = '☁️ Google 試算表已連線';
+cloudSyncStatus.className = "text-[10px] bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded-full font-medium flex items-center";
+}
+
+if (isManualClick) {
+alert("🟢 Google 試算表連線正常！最新日曆已同步。");
+}
+} else {
+throw new Error("試算表回傳格式異常");
+}
+} catch (err) {
+console.warn("無法取得 Google 試算表日曆資料，使用本機快取:", err);
+updateSyncStatusUI("offline");
+if (cloudSyncStatus) {
+cloudSyncStatus.innerHTML = '☁️ 使用本機快取 (離線)';
+cloudSyncStatus.className = "text-[10px] bg-stone-100 text-stone-600 px-2 py-0.5 rounded-full font-medium flex items-center";
+}
+if (isManualClick) {
+alert("🔴 Google 試算表連線中斷，目前使用本機暫存日曆。");
+}
+}
+}
+
+// 點擊右上角按鈕觸發手動連線測試
+if (checkCloudSyncBtn) {
+checkCloudSyncBtn.addEventListener("click", () => checkCloudConnection(true));
+}
+
+// 儲存並套用日曆（捨棄 TOKEN，改用 Google 試算表同步）
+adminSaveSettingsBtn.addEventListener("click", async function() {
+const btn = adminSaveSettingsBtn;
+const originalHtml = btn.innerHTML;
+btn.disabled = true;
+btn.innerHTML = '<span>☁️ 雲端同步儲存中...</span>';
+
+// 整理並正規化日期狀態
+const cleanStatus = {};
+for (const k in calendarDateStatus) {
+cleanStatus[k] = normalizeStatus(calendarDateStatus[k]);
+}
+
+const payload = {
+updatedAt: new Date().toISOString(),
+disableMonday: disableMondaySetting,
+calendarDateStatus: cleanStatus
+};
+
+// 本機先快取
+try {
+localStorage.setItem("wuyi_cake_date_status_v1", JSON.stringify(cleanStatus));
+localStorage.setItem("wuyi_cake_disable_monday_v1", JSON.stringify(disableMondaySetting));
+} catch(e) {}
+
+try {
+const res = await fetch(GAS_CALENDAR_API, {
+method: "POST",
+headers: { "Content-Type": "text/plain;charset=utf-8" },
+body: JSON.stringify(payload)
+});
+initCalendar();
+updateSyncStatusUI("online");
+closeAdminModal();
+setTimeout(() => {
+alert("✅ 日期開放設定已成功儲存並同步至 Google 雲端試算表！\n客人現在即可預訂您最新開放的日期。");
+if (fpInstance) fpInstance.open();
+}, 150);
+} catch (err) {
+console.error("同步至 Google 試算表失敗:", err);
+initCalendar();
+updateSyncStatusUI("offline");
+closeAdminModal();
+setTimeout(() => {
+alert("⚠️ 日期已先儲存於本機！\n（雲端同步可能有短暫網路延遲，請稍後確認網路連線）");
+if (fpInstance) fpInstance.open();
+}, 150);
+} finally {
+btn.disabled = false;
+btn.innerHTML = originalHtml;
+}
+});
+
+// 恢復原廠預設值
+adminResetDefaultBtn.addEventListener("click", async function() {
+if (!confirm("確定要將所有日期設定恢復為原廠預設值嗎？\n（預設開放一個月、需提前一週預約、週一固定公休）")) {
+return;
+}
+const btn = adminResetDefaultBtn;
+const originalText = btn.innerText;
+btn.disabled = true;
+btn.innerText = "重設中...";
+
+calendarDateStatus = {};
+disableMondaySetting = true;
+settingDisableMonday.checked = true;
+
+try {
+localStorage.removeItem("wuyi_cake_date_status_v1");
+localStorage.removeItem("wuyi_cake_disable_monday_v1");
+} catch(e) {}
+
+const payload = {
+updatedAt: new Date().toISOString(),
+disableMonday: true,
+calendarDateStatus: {}
+};
+
+try {
+await fetch(GAS_CALENDAR_API, {
+method: "POST",
+headers: { "Content-Type": "text/plain;charset=utf-8" },
+body: JSON.stringify(payload)
+});
+} catch(e) {
+console.warn("重設雲端失敗:", e);
+} finally {
+btn.disabled = false;
+btn.innerText = originalText;
+initCalendar();
+updateSyncStatusUI("online");
+renderAdminCalendar();
+closeAdminModal();
+alert("🔄 已成功恢復為預設規則，並同步重設至 Google 雲端試算表！");
+}
+});
+
+// 頁面載入後，非同步自動自 Google 試算表檢查連線並拉取最新日期設定
+checkCloudConnection(false);
+
+// ============================================
+// 表單送出前「全面嚴格驗證」
+// ============================================
+document.getElementById("cakeOrderForm").addEventListener("submit", function(e) {
+e.preventDefault();
+// 1. 蠟燭必填歲數驗證
+if (candleCheckbox.checked && candleDetail.value.trim() === "") {
+alert("⚠️ 您有加購數字蠟燭，請填寫需要的歲數（或問號）喔！若不需要請取消勾選蠟燭。");
+candleDetail.focus();
+return;
+}
+// 2. 手機號碼格式驗證（必須為 09 開頭共 10 碼）
+const phoneInput = document.getElementById("phone");
+const cleanPhone = phoneInput.value.replace(/[-\s]/g, "");
+const phoneRegex = /^09\d{8}$/;
+if (!phoneRegex.test(cleanPhone)) {
+alert("⚠️ 請填寫正確的手機號碼（共 10 碼，例如：0912345678）！");
+phoneInput.focus();
+return;
+}
+// 3. 英文題字防呆（僅限英數字與空格，最多 22 字，空白鍵也算，限制三個英文單字內）
+const letteringRaw = letteringInput ? letteringInput.value : "";
+if (/[^a-zA-Z0-9\s]/.test(letteringRaw)) {
+alert("⚠️ 提醒您：英文題字僅限輸入英文字母、數字與空格（最多 22 字），請勿輸入中文或特殊符號喔！");
+letteringInput.focus();
+return;
+}
+if (letteringRaw.length > 22) {
+alert("⚠️ 英文題字最多 22 個英數字元（空白鍵也算），請縮減後再送出喔！");
+letteringInput.focus();
+return;
+}
+const letteringWords = letteringRaw.trim().split(/\s+/).filter(w => w.length > 0);
+if (letteringWords.length > 3) {
+alert(`⚠️ 提醒您：英文題字目前填寫了 ${letteringWords.length} 個單字，限制在三個英文單字內喔！（空間有限寫不下）\n請縮減為 3 個單字內再送出。`);
+letteringInput.focus();
+return;
+}
+const letteringVal = letteringRaw.trim();
+// 處理加購項目
+let selectedAddons = Array.from(document.querySelectorAll('input[name="addons"]:checked')).map(el => el.value);
+if (candleCheckbox.checked && candleDetail.value.trim() !== "") {
+selectedAddons = selectedAddons.map(item => item.includes("數字蠟燭") ? `數字蠟燭 $30/支 (${candleDetail.value.trim()})` : item);
+}
+if (topperCheckbox && topperCheckbox.checked) {
+selectedAddons = selectedAddons.map(item => item === "生日插牌" ? "生日插牌 (對話中傳款式截圖)" : item);
+}
+if (candleCustomCheckbox && candleCustomCheckbox.checked) {
+selectedAddons = selectedAddons.map(item => item === "蠟燭" ? "蠟燭 (對話中傳款式截圖)" : item);
+}
+const addonsText = selectedAddons.length > 0 ? selectedAddons.join("、") : "無";
+const cakeColor = document.getElementById("cakeColor").value.trim() || "無 / LINE討論";
+const lettering = letteringVal || "無";
+const customNote = document.getElementById("customNote").value.trim() || "無";
+const orderData = {
+cakeColor: cakeColor,
+lettering: lettering,
+customNote: customNote,
+size: document.getElementById("size").value,
+flavor: document.getElementById("flavor").value,
+addons: addonsText,
+date: document.getElementById("date").value,
+time: document.getElementById("time").value,
+location: "台南市中西區友愛街９３號",
+lineName: document.getElementById("lineName").value.trim(),
+name: document.getElementById("name").value.trim(),
+phone: cleanPhone
+};
+
+const extraRemindList = [];
+if (topperCheckbox && topperCheckbox.checked) extraRemindList.push("插牌款式截圖");
+if (candleCustomCheckbox && candleCustomCheckbox.checked) extraRemindList.push("蠟燭款式截圖");
+const photoNoticeDetail = extraRemindList.length > 0 ? `及【${extraRemindList.join('與')}】` : "";
+
+const message =
+`【蛋糕訂購資訊】
+蛋糕體顏色：${orderData.cakeColor}
+英文題字：${orderData.lettering}
+其他客製需求：${orderData.customNote}
+
+蛋糕尺寸：${orderData.size}
+蛋糕口味：${orderData.flavor}
+
+需加購：${orderData.addons}
+
+
+取貨日期：${orderData.date}
+取貨時間：${orderData.time}
+自取地點：${orderData.location}
+
+訂購人 LINE 名稱：${orderData.lineName}
+訂購人姓名：${orderData.name}
+訂購人電話：${orderData.phone}
+
+圖片提醒：已確認送出後傳送參考圖片${photoNoticeDetail}報價`;
+
+// 自動複製到剪貼簿備用
+if (navigator.clipboard && navigator.clipboard.writeText) {
+navigator.clipboard.writeText(message).catch(() => {});
+}
+
+// 支援覆蓋畫面的複製按鈕
+const copyBtn = document.getElementById("copyOrderBtn");
+const copyBtnText = document.getElementById("copyOrderBtnText");
+if (copyBtn) {
+copyBtn.onclick = function() {
+if (navigator.clipboard && navigator.clipboard.writeText) {
+navigator.clipboard.writeText(message).then(() => {
+copyBtnText.innerText = "已成功複製訂購文字！";
+setTimeout(() => { copyBtnText.innerText = "點此手動複製訂購內容"; }, 2000);
+}).catch(() => {
+alert("複製失敗，請手動選取文字");
+});
+}
+};
+}
+
+const encodedId = encodeURIComponent(LINE_OA_ID);
+const encodedMsg = encodeURIComponent(message);
+const lineUrl = `https://line.me/R/oaMessage/${encodedId}/?${encodedMsg}`;
+// 顯示覆蓋畫面並提醒按發送
+const overlayStep2 = document.getElementById("overlayStep2");
+if (overlayStep2) {
+if (extraRemindList.length > 0) {
+overlayStep2.innerHTML = `2. 傳送後，請記得隨手<strong>上傳蛋糕參考圖片</strong>及<strong>【${extraRemindList.join('與')}】</strong>方便我們為您報價。`;
+} else {
+overlayStep2.innerHTML = `2. 傳送後，請記得隨手<strong>上傳蛋糕參考圖片</strong>方便我們報價。`;
+}
+}
+document.getElementById("cakeOrderForm").classList.add("hidden");
+const overlay = document.getElementById("successOverlay");
+overlay.classList.remove("hidden");
+document.getElementById("lineManualBtn").href = lineUrl;
+// 跳轉 LINE
+const jumpLink = document.createElement("a");
+jumpLink.href = lineUrl;
+jumpLink.target = "_blank";
+jumpLink.rel = "noopener noreferrer";
+document.body.appendChild(jumpLink);
+jumpLink.click();
+jumpLink.remove();
+});
+</script>
+</body>
+</html>
