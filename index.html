@@ -37,6 +37,11 @@ font-size: 16px !important;
 <p class="text-[11px] text-stone-500 mt-0.5">填妥後將自動前往 LINE 官方私訊，由客服為您報價確認</p>
 </div>
 </div>
+<!-- 📢 頂部公告條（平時隱藏，店長/試算表有填寫內容時才顯示） -->
+<div id="announcementBanner" class="hidden mb-3 p-2.5 bg-amber-50 border border-amber-300 rounded-xl text-xs text-amber-900 flex items-start gap-2 shadow-xs">
+<span class="shrink-0">📢</span>
+<div id="announcementBannerText" class="leading-relaxed font-medium break-words"></div>
+</div>
 <!-- 送出成功後的覆蓋畫面（加強防漏單警告） -->
 <div id="successOverlay" class="hidden text-center py-5 space-y-3">
 <div class="text-4xl animate-bounce">📱</div>
@@ -52,12 +57,25 @@ font-size: 16px !important;
 </p>
 </div>
 <div class="pt-1 space-y-2">
-<button type="button" id="copyOrderBtn" class="w-full bg-stone-100 hover:bg-stone-200 active:scale-[0.99] text-stone-700 font-bold py-2.5 rounded-xl border border-stone-300 transition duration-200 text-xs flex items-center justify-center gap-1.5 shadow-sm">
-<span>📋</span> <span id="copyOrderBtnText">點此手動複製訂購內容</span>
-</button>
-<a id="lineManualBtn" href="https://a0952015080-netizen.github.io/wuyi-order/#" target="_blank" rel="noopener noreferrer" class="inline-block w-full bg-[#06C755] hover:bg-[#05b34c] text-white font-bold py-3.5 rounded-xl shadow transition duration-200 text-sm">
+<a id="lineManualBtn" href="#" target="_blank" rel="noopener noreferrer" class="inline-block w-full bg-[#06C755] hover:bg-[#05b34c] text-white font-bold py-3.5 rounded-xl shadow transition duration-200 text-sm">
 👉 若未自動跳轉，請點此開啟 LINE
 </a>
+<button type="button" id="copyOrderBtn" class="w-full bg-stone-100 hover:bg-stone-200 active:scale-[0.99] text-stone-700 font-bold py-2.5 rounded-xl border border-stone-300 transition duration-200 text-xs flex items-center justify-center gap-1.5 shadow-sm cursor-pointer">
+<span>📋</span> <span id="copyOrderBtnText">點此手動複製訂購內容</span>
+</button>
+<!-- 📅 一鍵加入手機行事曆 -->
+<div class="grid grid-cols-2 gap-2 pt-0.5">
+<a id="addGoogleCalBtn" href="#" target="_blank" rel="noopener noreferrer" class="w-full bg-amber-50 hover:bg-amber-100 text-amber-900 font-semibold py-2 px-2 rounded-xl border border-amber-200 transition text-[11px] flex items-center justify-center gap-1">
+<span>📅</span> Google 行事曆
+</a>
+<button type="button" id="downloadIcsBtn" class="w-full bg-amber-50 hover:bg-amber-100 text-amber-900 font-semibold py-2 px-2 rounded-xl border border-amber-200 transition text-[11px] flex items-center justify-center gap-1 cursor-pointer">
+<span>🍎</span> Apple 行事曆
+</button>
+</div>
+<!-- ⬅️ 返回修改表單 -->
+<button type="button" id="backToEditFormBtn" class="w-full bg-white hover:bg-stone-50 text-stone-600 font-semibold py-2 rounded-xl border border-stone-200 transition text-xs flex items-center justify-center gap-1 cursor-pointer">
+<span>⬅️</span> 返回修改表單內容
+</button>
 </div>
 </div>
 <!-- 一頁式表單本體 -->
@@ -81,7 +99,10 @@ font-size: 16px !important;
 </select>
 </div>
 </div>
+<div class="space-y-0.5">
+<p id="sizeServingHint" class="text-[10px] text-stone-600 font-medium hidden"></p>
 <p id="flavorHint" class="text-[10px] text-amber-700 hidden"></p>
+</div>
 <!-- 2. 需加購項目（已加入互斥防呆） -->
 <div>
 <label class="block text-xs font-semibold mb-1 text-stone-700">需加購（可複選）</label>
@@ -119,12 +140,21 @@ font-size: 16px !important;
 <label class="block text-[11px] font-semibold text-amber-900 mb-0.5">🕯️ 數字蠟燭歲數（必填歲數或填問號）：<span class="text-red-500">*</span></label>
 <input type="text" id="candleDetail" placeholder="例如：28 歲、數字 8、或問號" class="w-full border border-amber-300 rounded p-1.5 bg-white outline-none text-xs" />
 </div>
+<!-- 💰 即時加購金額小計 -->
+<div id="addonsSubtotalBar" class="hidden mt-1.5 px-2.5 py-1.5 bg-emerald-50 rounded-lg border border-emerald-200 text-[11px] text-emerald-900 flex items-center justify-between">
+<span class="font-semibold">💰 加購項目小計</span>
+<span id="addonsSubtotalText" class="font-bold text-emerald-700">$0</span>
+</div>
 </div>
 <!-- 3. 取貨日期與時間並排 -->
 <div class="grid grid-cols-2 gap-2">
 <div>
-<label class="block text-xs font-semibold mb-1 text-stone-700">取貨日期 <span class="text-red-500">*</span></label>
+<div class="flex items-center justify-between mb-1">
+<label class="block text-xs font-semibold text-stone-700">取貨日期 <span class="text-red-500">*</span></label>
+<button type="button" id="pickNearestDateBtn" class="text-[10px] text-amber-700 hover:text-amber-900 underline font-semibold cursor-pointer">最近可訂</button>
+</div>
 <input type="text" id="date" placeholder="點擊選擇日期" required readonly class="w-full border border-stone-300 rounded-lg p-2 bg-white cursor-pointer outline-none focus:border-stone-600 text-xs" />
+<p id="dateWeekdayHint" class="text-[10px] text-amber-700 font-semibold mt-0.5 hidden"></p>
 </div>
 <div>
 <label class="block text-xs font-semibold mb-1 text-stone-700">大約取貨時間 <span class="text-red-500">*</span></label>
@@ -149,12 +179,15 @@ font-size: 16px !important;
 <div>▪️每個月8號開放下個月預定</div>
 <div>▪️客製蛋糕建議最晚一週前諮詢＆訂購</div>
 <div>▪️週一固定店休，每週二不定期店休(依ig公告)</div>
-<div>▪️門店：台南市友愛街93號 (15:00-19:00)</div>
+<div>▪️門店：<a href="https://www.google.com/maps/search/?api=1&query=%E5%8F%B0%E5%8D%97%E5%B8%82%E4%B8%AD%E8%A5%BF%E5%8D%80%E5%8F%8B%E6%84%9B%E8%A1%9793%E8%99%9F" target="_blank" rel="noopener noreferrer" class="underline font-semibold text-amber-900 hover:text-amber-700">台南市友愛街93號 📍</a> (15:00-19:00)</div>
 </div>
-<!-- 4. 訂購人資訊（加強手機格式防呆） -->
+<!-- 4. 訂購人資訊（加強手機格式防呆＋熟客記憶） -->
 <div class="space-y-2 pt-1 border-t border-stone-100">
 <div>
-<label class="block text-xs font-semibold mb-0.5 text-stone-700">訂購人 LINE 名稱 <span class="text-red-500">*</span></label>
+<div class="flex items-center justify-between mb-0.5">
+<label class="block text-xs font-semibold text-stone-700">訂購人 LINE 名稱 <span class="text-red-500">*</span></label>
+<button type="button" id="clearCustomerInfoBtn" class="hidden text-[10px] text-stone-400 hover:text-rose-600 underline cursor-pointer">清除熟客記憶</button>
+</div>
 <input type="text" id="lineName" required placeholder="請填寫您 LINE 的顯示暱稱" class="w-full border border-stone-300 rounded-lg p-2 outline-none focus:border-stone-600 text-xs" />
 </div>
 <div class="grid grid-cols-2 gap-2">
@@ -196,12 +229,18 @@ font-size: 16px !important;
 </div>
 <!-- 6. 送出按鈕 -->
 <div class="pt-1">
-<button type="submit" id="submitBtn" class="w-full bg-[#06C755] hover:bg-[#05b34c] text-white font-bold py-3 rounded-xl shadow transition duration-200 flex items-center justify-center gap-1.5 text-sm">
+<button type="submit" id="submitBtn" class="w-full bg-[#06C755] hover:bg-[#05b34c] text-white font-bold py-3 rounded-xl shadow transition duration-200 flex items-center justify-center gap-1.5 text-sm cursor-pointer">
 <svg class="w-4 h-4 fill-current" viewBox="0 0 24 24"><path d="M24 10.304c0-5.369-5.383-9.738-12-9.738-6.616 0-12 4.369-12 9.738 0 4.814 4.269 8.846 10.035 9.608.391.082.922.258 1.058.59.12.301.079.766.038 1.08l-.164 1.02c-.045.301-.24 1.186 1.049.645 1.291-.539 6.916-4.078 9.436-6.975 1.766-1.972 2.548-3.957 2.548-5.968z"/></svg>
 透過 LINE 送出訂單
 </button>
 </div>
 </form>
+<!-- 📷 頁尾 IG 作品集快捷連結 -->
+<div class="mt-3 pt-2.5 border-t border-stone-100 flex items-center justify-center">
+<a href="https://www.instagram.com/wuyi.tn/" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-stone-50 hover:bg-amber-50 border border-stone-200 hover:border-amber-300 text-stone-700 text-[11px] font-medium transition">
+<span>📷</span> 看 IG 作品找靈感 (@wuyi.tn)
+</a>
+</div>
 </div>
 <!-- 🎂 管理員彈窗：密碼驗證 & 👑 店長模式日期按鈕設定面板 -->
 <div id="adminModal" class="hidden fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-3 sm:p-4">
@@ -254,6 +293,16 @@ font-size: 16px !important;
 <p class="text-[10px] text-stone-500">取消勾選後即可開放客人選擇週一取貨</p>
 </div>
 <input type="checkbox" id="settingDisableMonday" checked class="w-4 h-4 text-amber-600 rounded cursor-pointer" />
+</div>
+<!-- 📢 頂部公告條設定（平時留空隱藏，有填才顯示） -->
+<div class="bg-stone-50 p-2.5 rounded-xl border border-stone-200 space-y-1.5">
+<div class="flex items-center justify-between">
+<label for="settingAnnouncement" class="text-xs font-bold text-stone-700 flex items-center gap-1">
+<span>📢</span> 頂部公告條（留空則隱藏）
+</label>
+<button type="button" id="clearAnnouncementBtn" class="text-[10px] text-stone-500 hover:text-rose-600 underline cursor-pointer">清空隱藏</button>
+</div>
+<input type="text" id="settingAnnouncement" maxlength="120" placeholder="平時留空不顯示，有需要再輸入公告文字" class="w-full border border-stone-300 rounded-lg p-2 bg-white text-xs outline-none focus:border-amber-600" />
 </div>
 <!-- 點選模式按鈕：可以預訂 vs 不可以預訂 -->
 <div class="space-y-1">
@@ -356,6 +405,31 @@ font-size: 16px !important;
 </div>
 </div>
 </div>
+
+<!-- ✅ 送單前訂單總覽確認彈窗 -->
+<div id="orderConfirmModal" class="hidden fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-3 sm:p-4">
+<div class="bg-white rounded-2xl max-w-sm sm:max-w-md w-full p-4 sm:p-5 shadow-2xl border border-stone-200 space-y-3 max-h-[92vh] overflow-y-auto">
+<div class="flex items-center justify-between border-b pb-2">
+<h3 class="text-sm font-bold text-stone-800 flex items-center gap-1.5">
+<span>📋</span> 請確認您的訂購資訊
+</h3>
+<button type="button" id="closeConfirmModalBtn" class="text-stone-400 hover:text-stone-600 text-xl leading-none cursor-pointer">&times;</button>
+</div>
+<div id="orderConfirmSummary" class="bg-stone-50 rounded-xl border border-stone-200 p-3 text-xs text-stone-700 space-y-1.5 leading-relaxed">
+</div>
+<p class="text-[11px] text-amber-800 bg-amber-50 border border-amber-200 rounded-lg p-2">
+💡 確認無誤後將跳轉至 LINE 官方帳號，記得按下【傳送鍵】並附上蛋糕參考圖片喔！
+</p>
+<div class="grid grid-cols-2 gap-2 pt-1">
+<button type="button" id="cancelOrderConfirmBtn" class="w-full py-2.5 bg-stone-100 hover:bg-stone-200 text-stone-700 rounded-xl text-xs font-semibold border border-stone-300 cursor-pointer">
+⬅️ 返回修改
+</button>
+<button type="button" id="finalSendOrderBtn" class="w-full py-2.5 bg-[#06C755] hover:bg-[#05b34c] text-white rounded-xl text-xs font-bold shadow-md transition cursor-pointer">
+✅ 確認並前往 LINE
+</button>
+</div>
+</div>
+</div>
 <script>
 const LINE_OA_ID = "@wuyi.tn";
 // Google 試算表（Google Apps Script 雲端同步網址）
@@ -385,6 +459,39 @@ disableMondaySetting = JSON.parse(savedMon);
 }
 } catch(e) {}
 
+// 📢 頂部公告條狀態（平時留空隱藏，有內容才顯示）
+let announcementText = "";
+try {
+const savedAnn = localStorage.getItem("wuyi_cake_announcement_v1");
+if (savedAnn !== null) announcementText = savedAnn;
+} catch(e) {}
+
+const announcementBanner = document.getElementById("announcementBanner");
+const announcementBannerText = document.getElementById("announcementBannerText");
+const settingAnnouncement = document.getElementById("settingAnnouncement");
+const clearAnnouncementBtn = document.getElementById("clearAnnouncementBtn");
+
+function renderAnnouncementBanner() {
+if (!announcementBanner || !announcementBannerText) return;
+const text = (announcementText || "").trim();
+if (text) {
+announcementBannerText.textContent = text;
+announcementBanner.classList.remove("hidden");
+} else {
+announcementBannerText.textContent = "";
+announcementBanner.classList.add("hidden");
+}
+}
+renderAnnouncementBanner();
+
+if (clearAnnouncementBtn && settingAnnouncement) {
+clearAnnouncementBtn.addEventListener("click", function() {
+settingAnnouncement.value = "";
+announcementText = "";
+renderAnnouncementBanner();
+});
+}
+
 // 儲存店長自訂的日期狀態 (key: "YYYY-MM-DD", value: "open" | "closed")
 let calendarDateStatus = {};
 try {
@@ -413,12 +520,49 @@ const burgerFlavors = [
 ];
 const sizeSelect = document.getElementById("size");
 const flavorSelect = document.getElementById("flavor");
+const sizeServingHint = document.getElementById("sizeServingHint");
 const flavorHint = document.getElementById("flavorHint");
 const candleCheckbox = document.getElementById("candleCheckbox");
 const candleField = document.getElementById("candleField");
 const candleDetail = document.getElementById("candleDetail");
 const noAddonsCheckbox = document.getElementById("noAddonsCheckbox");
 const otherAddons = document.querySelectorAll('input[name="addons"]:not(#noAddonsCheckbox)');
+const addonsSubtotalBar = document.getElementById("addonsSubtotalBar");
+const addonsSubtotalText = document.getElementById("addonsSubtotalText");
+
+// 💰 即時計算加購金額小計
+function updateAddonsSubtotal() {
+if (!addonsSubtotalBar || !addonsSubtotalText) return;
+const checked = Array.from(document.querySelectorAll('input[name="addons"]:checked')).filter(el => el.id !== "noAddonsCheckbox");
+if (checked.length === 0) {
+addonsSubtotalBar.classList.add("hidden");
+return;
+}
+let total = 0;
+let hasCustomPrice = false;
+let hasCandlePerPiece = false;
+checked.forEach(el => {
+const v = el.value;
+if (v.includes("2人餐具")) total += 15;
+else if (v.includes("5人餐具")) total += 30;
+else if (v.includes("10人餐具")) total += 50;
+else if (v.includes("保冰袋")) total += 100;
+else if (v.includes("數字蠟燭")) {
+const detail = (candleDetail ? candleDetail.value : "").trim();
+const digits = detail.replace(/[^0-9?？]/g, "");
+const count = Math.max(1, digits.length || 1);
+total += 30 * count;
+hasCandlePerPiece = true;
+} else if (v === "蠟燭" || v === "生日插牌") {
+hasCustomPrice = true;
+}
+});
+let text = total > 0 ? `$${total}` : "";
+if (hasCandlePerPiece && total > 0) text += " (含數字蠟燭)";
+if (hasCustomPrice) text += (text ? " ＋ 造型款式另報價" : "造型款式於 LINE 報價");
+addonsSubtotalText.innerText = text || "$0";
+addonsSubtotalBar.classList.remove("hidden");
+}
 
 // 加購項目互斥防呆
 noAddonsCheckbox.addEventListener("change", function() {
@@ -429,14 +573,24 @@ candleDetail.value = "";
 if (topperNoticeCard) topperNoticeCard.classList.add("hidden");
 if (candleNoticeCard) candleNoticeCard.classList.add("hidden");
 }
+updateAddonsSubtotal();
+saveFormDraft();
 });
 otherAddons.forEach(cb => {
 cb.addEventListener("change", function() {
 if (this.checked && noAddonsCheckbox.checked) {
 noAddonsCheckbox.checked = false;
 }
+updateAddonsSubtotal();
+saveFormDraft();
 });
 });
+if (candleDetail) {
+candleDetail.addEventListener("input", function() {
+updateAddonsSubtotal();
+saveFormDraft();
+});
+}
 
 // 生日插牌 & 造型蠟燭 款式彈窗控制
 const topperCheckbox = document.getElementById("topperCheckbox");
@@ -649,6 +803,36 @@ letteringCount.innerText = `${this.value.length}/22 字 (${words.length}/3 單�
 // 格式化 YYYY-MM-DD
 const formatYMD = (d) => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
 
+// 取得中文星期
+const WEEKDAY_NAMES = ["日", "一", "二", "三", "四", "五", "六"];
+function getWeekdayZh(dStr) {
+if (!dStr || !/^\d{4}-\d{2}-\d{2}$/.test(dStr)) return "";
+const parts = dStr.split("-");
+const d = new Date(parseInt(parts[0], 10), parseInt(parts[1], 10) - 1, parseInt(parts[2], 10));
+return WEEKDAY_NAMES[d.getDay()] || "";
+}
+
+const dateWeekdayHint = document.getElementById("dateWeekdayHint");
+function updateDateWeekdayHint(dStr) {
+if (!dateWeekdayHint) return;
+const wd = getWeekdayZh(dStr);
+if (wd) {
+dateWeekdayHint.innerText = `📅 星期${wd}`;
+dateWeekdayHint.classList.remove("hidden");
+} else {
+dateWeekdayHint.innerText = "";
+dateWeekdayHint.classList.add("hidden");
+}
+}
+
+// 每月 8 號開放下個月預定（1–7 號開放至本月底，8 號起開放至下個月月底）
+function getDefaultMaxBookingDate(today) {
+if (today.getDate() >= 8) {
+return new Date(today.getFullYear(), today.getMonth() + 2, 0);
+}
+return new Date(today.getFullYear(), today.getMonth() + 1, 0);
+}
+
 // 取得日期的預設開放狀態（若店長未手動點選覆蓋）
 function getDefaultStatus(dStr) {
 const parts = dStr.split('-');
@@ -658,9 +842,9 @@ today.setHours(0,0,0,0);
 d.setHours(0,0,0,0);
 // 過去日期不可選
 if (d < today) return 'past';
-// 預設開放一個月範圍（超過一個月預設為 closed）
-const oneMonthAhead = new Date(today.getFullYear(), today.getMonth() + 1, today.getDate());
-if (d > oneMonthAhead) return 'closed';
+// 依每月 8 號開放下個月規則判斷上限
+const maxDefaultDate = getDefaultMaxBookingDate(today);
+if (d > maxDefaultDate) return 'closed';
 // 提前一週預約防呆（需提前 7 天）
 const diffTime = d.getTime() - today.getTime();
 const diffDays = Math.round(diffTime / (1000 * 3600 * 24));
@@ -686,9 +870,9 @@ let fpInstance = null;
 function initCalendar() {
 const now = new Date();
 now.setHours(0,0,0,0);
-// 預設開放一個月日期
-let maxBookingDate = new Date(now.getFullYear(), now.getMonth() + 1, now.getDate());
-// 若店長在一個月外有額外設定「可預訂」，自動延伸上限至該日期
+// 預設依「每月 8 號開放下個月」規則計算上限
+let maxBookingDate = getDefaultMaxBookingDate(now);
+// 若店長在預設範圍外有額外設定「可預訂」，自動延伸上限至該日期
 for (const dStr in calendarDateStatus) {
 if (normalizeStatus(calendarDateStatus[dStr]) === 'open') {
 const parts = dStr.split('-');
@@ -696,6 +880,7 @@ const d = new Date(parseInt(parts[0], 10), parseInt(parts[1], 10) - 1, parseInt(
 if (d > maxBookingDate) maxBookingDate = d;
 }
 }
+const prevVal = document.getElementById("date").value;
 if (fpInstance) {
 fpInstance.destroy();
 }
@@ -708,6 +893,11 @@ months: { shorthand: ["1月", "2月", "3月", "4月", "5月", "6月", "7月", "8
 minDate: formatYMD(now),
 maxDate: formatYMD(maxBookingDate),
 dateFormat: "Y-m-d",
+defaultDate: (prevVal && getDateStatus(prevVal) === 'open') ? prevVal : null,
+onChange: function(selectedDates, dateStr) {
+updateDateWeekdayHint(dateStr);
+saveFormDraft();
+},
 disable: [
 function(date) {
 const dStr = formatYMD(date);
@@ -716,15 +906,56 @@ return status !== 'open'; // 只要不是 open 一律禁止點選
 }
 ]
 });
+updateDateWeekdayHint(document.getElementById("date").value);
+}
+
+// 一鍵選擇最近一個可預訂日
+const pickNearestDateBtn = document.getElementById("pickNearestDateBtn");
+if (pickNearestDateBtn) {
+pickNearestDateBtn.addEventListener("click", function() {
+const now = new Date();
+now.setHours(0,0,0,0);
+let searchLimit = getDefaultMaxBookingDate(now);
+for (const dStr in calendarDateStatus) {
+if (normalizeStatus(calendarDateStatus[dStr]) === 'open') {
+const parts = dStr.split('-');
+const d = new Date(parseInt(parts[0], 10), parseInt(parts[1], 10) - 1, parseInt(parts[2], 10));
+if (d > searchLimit) searchLimit = d;
+}
+}
+for (let d = new Date(now); d <= searchLimit; d.setDate(d.getDate() + 1)) {
+const dStr = formatYMD(d);
+if (getDateStatus(dStr) === 'open') {
+if (fpInstance) fpInstance.setDate(dStr, true);
+return;
+}
+}
+alert("目前開放期間內暫無可預訂日期，請於每月 8 號關注下個月開放檔期或私訊 LINE 詢問喔！");
+});
 }
 
 // 初次啟動日曆（先吃本機快取）
 initCalendar();
 
-// 尺寸連動口味
-sizeSelect.addEventListener("change", function() {
-const val = this.value;
+// 尺寸建議人數對應表
+const SIZE_SERVING_MAP = {
+"漢堡盒 (4吋一層夾餡)": "👥 建議食用人數：約 1–2 人（輕巧獨享／兩人分享）",
+"4 吋整模 (兩層夾餡)": "👥 建議食用人數：約 2–4 人",
+"6 吋整模 (兩層夾餡)": "👥 建議食用人數：約 4–6 人",
+"8 吋整模 (兩層夾餡)": "👥 建議食用人數：約 8–10 人"
+};
+
+// 尺寸連動口味與人數提示
+function populateFlavorsForSize(val, preserveFlavor = "") {
 flavorSelect.innerHTML = '<option value="">請選擇口味</option>';
+if (sizeServingHint) {
+if (SIZE_SERVING_MAP[val]) {
+sizeServingHint.innerText = SIZE_SERVING_MAP[val];
+sizeServingHint.classList.remove("hidden");
+} else {
+sizeServingHint.classList.add("hidden");
+}
+}
 if (val.includes("整模")) {
 flavorHint.classList.remove("hidden");
 flavorHint.innerText = "✨ 口味固定，當季水果為藍莓或綠葡萄";
@@ -747,7 +978,121 @@ flavorSelect.appendChild(opt);
 flavorHint.classList.add("hidden");
 flavorSelect.innerHTML = '<option value="">先選尺寸</option>';
 }
+if (preserveFlavor) {
+flavorSelect.value = preserveFlavor;
+}
+}
+
+sizeSelect.addEventListener("change", function() {
+populateFlavorsForSize(this.value);
+saveFormDraft();
 });
+
+// ============================================
+// 💾 表單草稿自動暫存 & 熟客資料記憶
+// ============================================
+const DRAFT_STORAGE_KEY = "wuyi_cake_draft_v1";
+const CUSTOMER_STORAGE_KEY = "wuyi_cake_customer_v1";
+const clearCustomerInfoBtn = document.getElementById("clearCustomerInfoBtn");
+
+function saveFormDraft() {
+try {
+const draft = {
+size: sizeSelect.value,
+flavor: flavorSelect.value,
+addons: Array.from(document.querySelectorAll('input[name="addons"]:checked')).map(el => el.value),
+candleDetail: candleDetail ? candleDetail.value : "",
+date: document.getElementById("date").value,
+time: document.getElementById("time").value,
+lineName: document.getElementById("lineName").value,
+name: document.getElementById("name").value,
+phone: document.getElementById("phone").value,
+cakeColor: document.getElementById("cakeColor").value,
+lettering: letteringInput ? letteringInput.value : "",
+customNote: document.getElementById("customNote").value
+};
+localStorage.setItem(DRAFT_STORAGE_KEY, JSON.stringify(draft));
+} catch(e) {}
+}
+
+function saveCustomerInfo(lineName, name, phone) {
+try {
+localStorage.setItem(CUSTOMER_STORAGE_KEY, JSON.stringify({ lineName, name, phone }));
+} catch(e) {}
+}
+
+function restoreFormAndCustomer() {
+try {
+// 1. 先嘗試載入熟客聯絡資訊
+const custRaw = localStorage.getItem(CUSTOMER_STORAGE_KEY);
+if (custRaw) {
+const cust = JSON.parse(custRaw);
+if (cust.lineName) document.getElementById("lineName").value = cust.lineName;
+if (cust.name) document.getElementById("name").value = cust.name;
+if (cust.phone) document.getElementById("phone").value = cust.phone;
+if (clearCustomerInfoBtn && (cust.lineName || cust.name || cust.phone)) {
+clearCustomerInfoBtn.classList.remove("hidden");
+}
+}
+// 2. 再載入未送出的表單草稿（若有）
+const draftRaw = localStorage.getItem(DRAFT_STORAGE_KEY);
+if (draftRaw) {
+const d = JSON.parse(draftRaw);
+if (d.size) {
+sizeSelect.value = d.size;
+populateFlavorsForSize(d.size, d.flavor || "");
+}
+if (Array.isArray(d.addons) && d.addons.length > 0) {
+document.querySelectorAll('input[name="addons"]').forEach(cb => {
+cb.checked = d.addons.includes(cb.value);
+});
+if (candleCheckbox && candleCheckbox.checked) {
+candleField.classList.remove("hidden");
+if (d.candleDetail) candleDetail.value = d.candleDetail;
+}
+if (topperCheckbox && topperCheckbox.checked && topperNoticeCard) topperNoticeCard.classList.remove("hidden");
+if (candleCustomCheckbox && candleCustomCheckbox.checked && candleNoticeCard) candleNoticeCard.classList.remove("hidden");
+updateAddonsSubtotal();
+}
+if (d.date && getDateStatus(d.date) === 'open' && fpInstance) {
+fpInstance.setDate(d.date, false);
+updateDateWeekdayHint(d.date);
+}
+if (d.time) document.getElementById("time").value = d.time;
+if (d.lineName) document.getElementById("lineName").value = d.lineName;
+if (d.name) document.getElementById("name").value = d.name;
+if (d.phone) document.getElementById("phone").value = d.phone;
+if (d.cakeColor) document.getElementById("cakeColor").value = d.cakeColor;
+if (d.lettering && letteringInput) {
+letteringInput.value = d.lettering;
+letteringInput.dispatchEvent(new Event("input"));
+}
+if (d.customNote) document.getElementById("customNote").value = d.customNote;
+}
+} catch(e) {}
+}
+
+if (clearCustomerInfoBtn) {
+clearCustomerInfoBtn.addEventListener("click", function() {
+try { localStorage.removeItem(CUSTOMER_STORAGE_KEY); } catch(e) {}
+document.getElementById("lineName").value = "";
+document.getElementById("name").value = "";
+document.getElementById("phone").value = "";
+clearCustomerInfoBtn.classList.add("hidden");
+saveFormDraft();
+});
+}
+
+// 監聽欄位變更自動存草稿
+["flavor", "time", "lineName", "name", "phone", "cakeColor", "lettering", "customNote"].forEach(id => {
+const el = document.getElementById(id);
+if (el) {
+el.addEventListener("input", saveFormDraft);
+el.addEventListener("change", saveFormDraft);
+}
+});
+
+restoreFormAndCustomer();
 
 // ============================================
 // 🎂 蛋糕圖案點擊 -> 密碼驗證 5151 -> 👑 店長模式
@@ -809,9 +1154,9 @@ disableMondaySetting = false;
 settingDisableMonday.checked = false;
 const today = new Date();
 today.setHours(0,0,0,0);
-const oneMonthAhead = new Date(today.getFullYear(), today.getMonth() + 1, today.getDate());
-// 將今天起到一個月內所有日期皆標記為 open
-for (let d = new Date(today); d <= oneMonthAhead; d.setDate(d.getDate() + 1)) {
+const maxUnlockDate = getDefaultMaxBookingDate(today);
+// 將今天起到開放上限的所有日期皆標記為 open
+for (let d = new Date(today); d <= maxUnlockDate; d.setDate(d.getDate() + 1)) {
 const dStr = formatYMD(d);
 calendarDateStatus[dStr] = 'open';
 }
@@ -953,6 +1298,7 @@ if (pwd === "5151") {
 adminStepAuth.classList.add("hidden");
 adminStepPanel.classList.remove("hidden");
 settingDisableMonday.checked = disableMondaySetting;
+if (settingAnnouncement) settingAnnouncement.value = announcementText || "";
 viewYear = todayObj.getFullYear();
 viewMonth = todayObj.getMonth();
 setBrush('open');
@@ -1012,6 +1358,12 @@ if (typeof data.disableMonday === "boolean") {
 disableMondaySetting = data.disableMonday;
 if (settingDisableMonday) settingDisableMonday.checked = disableMondaySetting;
 localStorage.setItem("wuyi_cake_disable_monday_v1", JSON.stringify(disableMondaySetting));
+}
+if (typeof data.announcement === "string") {
+announcementText = data.announcement;
+if (settingAnnouncement) settingAnnouncement.value = announcementText;
+localStorage.setItem("wuyi_cake_announcement_v1", announcementText);
+renderAnnouncementBanner();
 }
 if (data.calendarDateStatus && typeof data.calendarDateStatus === "object") {
 for (const k in data.calendarDateStatus) {
@@ -1077,9 +1429,15 @@ for (const k in calendarDateStatus) {
 cleanStatus[k] = normalizeStatus(calendarDateStatus[k]);
 }
 
+if (settingAnnouncement) {
+announcementText = settingAnnouncement.value.trim();
+renderAnnouncementBanner();
+}
+
 const payload = {
 updatedAt: new Date().toISOString(),
 disableMonday: disableMondaySetting,
+announcement: announcementText,
 calendarDateStatus: cleanStatus
 };
 
@@ -1087,6 +1445,7 @@ calendarDateStatus: cleanStatus
 try {
 localStorage.setItem("wuyi_cake_date_status_v1", JSON.stringify(cleanStatus));
 localStorage.setItem("wuyi_cake_disable_monday_v1", JSON.stringify(disableMondaySetting));
+localStorage.setItem("wuyi_cake_announcement_v1", announcementText);
 } catch(e) {}
 
 try {
@@ -1165,7 +1524,172 @@ alert("🔄 已成功恢復為預設規則，並同步重設至 Google 雲端試
 checkCloudConnection(false);
 
 // ============================================
-// 表單送出前「全面嚴格驗證」
+// 📅 產生 Google 行事曆連結 & Apple (.ics) 檔案
+// ============================================
+function buildCalendarEventInfo(orderData) {
+const [y, m, day] = orderData.date.split("-");
+const [hh, mm] = orderData.time.split(":");
+const startStr = `${y}${m}${day}T${hh}${mm}00`;
+const startDate = new Date(parseInt(y, 10), parseInt(m, 10) - 1, parseInt(day, 10), parseInt(hh, 10), parseInt(mm, 10));
+const endDate = new Date(startDate.getTime() + 30 * 60 * 1000);
+const pad2 = (n) => String(n).padStart(2, "0");
+const endStr = `${endDate.getFullYear()}${pad2(endDate.getMonth() + 1)}${pad2(endDate.getDate())}T${pad2(endDate.getHours())}${pad2(endDate.getMinutes())}00`;
+const title = "🎂 WUYI 取蛋糕";
+const location = "台南市中西區友愛街93號 (WUYI 梧藝)";
+const details = `尺寸：${orderData.size}\n口味：${orderData.flavor}\n加購：${orderData.addons}\n營業時間：15:00-19:00`;
+const googleUrl = `https://calendar.google.com/calendar/render?action=TEMPLATE&text=${encodeURIComponent(title)}&dates=${startStr}/${endStr}&ctz=Asia/Taipei&location=${encodeURIComponent(location)}&details=${encodeURIComponent(details)}`;
+const icsContent = [
+"BEGIN:VCALENDAR",
+"VERSION:2.0",
+"PRODID:-//WUYI//CakeOrder//ZH",
+"BEGIN:VEVENT",
+`DTSTART;TZID=Asia/Taipei:${startStr}`,
+`DTEND;TZID=Asia/Taipei:${endStr}`,
+`SUMMARY:${title}`,
+`LOCATION:${location}`,
+`DESCRIPTION:${details.replace(/\n/g, "\\n")}`,
+"END:VEVENT",
+"END:VCALENDAR"
+].join("\r\n");
+return { googleUrl, icsContent };
+}
+
+function escapeHtml(str) {
+return String(str || "")
+.replace(/&/g, "&amp;")
+.replace(/</g, "&lt;")
+.replace(/>/g, "&gt;")
+.replace(/"/g, "&quot;");
+}
+
+// 送單前確認彈窗控制 & 返回修改表單控制
+const orderConfirmModal = document.getElementById("orderConfirmModal");
+const orderConfirmSummary = document.getElementById("orderConfirmSummary");
+const closeConfirmModalBtn = document.getElementById("closeConfirmModalBtn");
+const cancelOrderConfirmBtn = document.getElementById("cancelOrderConfirmBtn");
+const finalSendOrderBtn = document.getElementById("finalSendOrderBtn");
+const backToEditFormBtn = document.getElementById("backToEditFormBtn");
+let pendingSubmission = null;
+
+function closeOrderConfirmModal() {
+if (orderConfirmModal) orderConfirmModal.classList.add("hidden");
+}
+if (closeConfirmModalBtn) closeConfirmModalBtn.addEventListener("click", closeOrderConfirmModal);
+if (cancelOrderConfirmBtn) cancelOrderConfirmBtn.addEventListener("click", closeOrderConfirmModal);
+if (orderConfirmModal) {
+orderConfirmModal.addEventListener("click", function(e) {
+if (e.target === orderConfirmModal) closeOrderConfirmModal();
+});
+}
+
+if (backToEditFormBtn) {
+backToEditFormBtn.addEventListener("click", function() {
+document.getElementById("successOverlay").classList.add("hidden");
+document.getElementById("cakeOrderForm").classList.remove("hidden");
+window.scrollTo({ top: 0, behavior: "smooth" });
+});
+}
+
+function executeOrderSubmit(payload) {
+const { orderData, message, extraRemindList } = payload;
+
+// ☁️ 背景同步寫入 Google 試算表（防漏單備份，不阻塞 LINE 跳轉）
+try {
+fetch(GAS_CALENDAR_API, {
+method: "POST",
+keepalive: true,
+headers: { "Content-Type": "text/plain;charset=utf-8" },
+body: JSON.stringify({
+action: "recordOrder",
+submittedAt: new Date().toISOString(),
+order: orderData,
+message: message
+})
+}).catch(() => {});
+} catch(e) {}
+
+// 💾 記憶熟客聯絡資訊 & 清除本次表單草稿
+saveCustomerInfo(orderData.lineName, orderData.name, orderData.phone);
+if (clearCustomerInfoBtn) clearCustomerInfoBtn.classList.remove("hidden");
+try { localStorage.removeItem(DRAFT_STORAGE_KEY); } catch(e) {}
+
+// 自動複製到剪貼簿備用
+if (navigator.clipboard && navigator.clipboard.writeText) {
+navigator.clipboard.writeText(message).catch(() => {});
+}
+
+// 支援覆蓋畫面的複製按鈕
+const copyBtn = document.getElementById("copyOrderBtn");
+const copyBtnText = document.getElementById("copyOrderBtnText");
+if (copyBtn) {
+copyBtn.onclick = function() {
+if (navigator.clipboard && navigator.clipboard.writeText) {
+navigator.clipboard.writeText(message).then(() => {
+copyBtnText.innerText = "已成功複製訂購文字！";
+setTimeout(() => { copyBtnText.innerText = "點此手動複製訂購內容"; }, 2000);
+}).catch(() => {
+alert("複製失敗，請手動選取文字");
+});
+}
+};
+}
+
+// 📅 設定加入行事曆按鈕
+const { googleUrl, icsContent } = buildCalendarEventInfo(orderData);
+const addGoogleCalBtn = document.getElementById("addGoogleCalBtn");
+const downloadIcsBtn = document.getElementById("downloadIcsBtn");
+if (addGoogleCalBtn) addGoogleCalBtn.href = googleUrl;
+if (downloadIcsBtn) {
+downloadIcsBtn.onclick = function() {
+const blob = new Blob([icsContent], { type: "text/calendar;charset=utf-8" });
+const url = URL.createObjectURL(blob);
+const a = document.createElement("a");
+a.href = url;
+a.download = `WUYI取蛋糕_${orderData.date}.ics`;
+document.body.appendChild(a);
+a.click();
+a.remove();
+setTimeout(() => URL.revokeObjectURL(url), 1000);
+};
+}
+
+const encodedId = encodeURIComponent(LINE_OA_ID);
+const encodedMsg = encodeURIComponent(message);
+const lineUrl = `https://line.me/R/oaMessage/${encodedId}/?${encodedMsg}`;
+// 顯示覆蓋畫面並提醒按發送
+const overlayStep2 = document.getElementById("overlayStep2");
+if (overlayStep2) {
+if (extraRemindList.length > 0) {
+overlayStep2.innerHTML = `2. 傳送後，請記得隨手<strong>上傳蛋糕參考圖片</strong>及<strong>【${extraRemindList.join('與')}】</strong>方便我們為您報價。`;
+} else {
+overlayStep2.innerHTML = `2. 傳送後，請記得隨手<strong>上傳蛋糕參考圖片</strong>方便我們報價。`;
+}
+}
+document.getElementById("cakeOrderForm").classList.add("hidden");
+const overlay = document.getElementById("successOverlay");
+overlay.classList.remove("hidden");
+document.getElementById("lineManualBtn").href = lineUrl;
+window.scrollTo({ top: 0, behavior: "smooth" });
+// 跳轉 LINE
+const jumpLink = document.createElement("a");
+jumpLink.href = lineUrl;
+jumpLink.target = "_blank";
+jumpLink.rel = "noopener noreferrer";
+document.body.appendChild(jumpLink);
+jumpLink.click();
+jumpLink.remove();
+}
+
+if (finalSendOrderBtn) {
+finalSendOrderBtn.addEventListener("click", function() {
+if (!pendingSubmission) return;
+closeOrderConfirmModal();
+executeOrderSubmit(pendingSubmission);
+});
+}
+
+// ============================================
+// 表單送出前「全面嚴格驗證」 -> 開啟訂單確認彈窗
 // ============================================
 document.getElementById("cakeOrderForm").addEventListener("submit", function(e) {
 e.preventDefault();
@@ -1218,6 +1742,10 @@ const addonsText = selectedAddons.length > 0 ? selectedAddons.join("、") : "無
 const cakeColor = document.getElementById("cakeColor").value.trim() || "無 / LINE討論";
 const lettering = letteringVal || "無";
 const customNote = document.getElementById("customNote").value.trim() || "無";
+const rawDate = document.getElementById("date").value;
+const weekdayZh = getWeekdayZh(rawDate);
+const dateWithWeekday = weekdayZh ? `${rawDate} (${weekdayZh})` : rawDate;
+
 const orderData = {
 cakeColor: cakeColor,
 lettering: lettering,
@@ -1225,9 +1753,10 @@ customNote: customNote,
 size: document.getElementById("size").value,
 flavor: document.getElementById("flavor").value,
 addons: addonsText,
-date: document.getElementById("date").value,
+date: rawDate,
+dateWithWeekday: dateWithWeekday,
 time: document.getElementById("time").value,
-location: "台南市中西區友愛街９３號",
+location: "台南市中西區友愛街93號",
 lineName: document.getElementById("lineName").value.trim(),
 name: document.getElementById("name").value.trim(),
 phone: cleanPhone
@@ -1250,7 +1779,7 @@ const message =
 需加購：${orderData.addons}
 
 
-取貨日期：${orderData.date}
+取貨日期：${orderData.dateWithWeekday}
 取貨時間：${orderData.time}
 自取地點：${orderData.location}
 
@@ -1260,51 +1789,24 @@ const message =
 
 圖片提醒：已確認送出後傳送參考圖片${photoNoticeDetail}報價`;
 
-// 自動複製到剪貼簿備用
-if (navigator.clipboard && navigator.clipboard.writeText) {
-navigator.clipboard.writeText(message).catch(() => {});
-}
+pendingSubmission = { orderData, message, extraRemindList };
 
-// 支援覆蓋畫面的複製按鈕
-const copyBtn = document.getElementById("copyOrderBtn");
-const copyBtnText = document.getElementById("copyOrderBtnText");
-if (copyBtn) {
-copyBtn.onclick = function() {
-if (navigator.clipboard && navigator.clipboard.writeText) {
-navigator.clipboard.writeText(message).then(() => {
-copyBtnText.innerText = "已成功複製訂購文字！";
-setTimeout(() => { copyBtnText.innerText = "點此手動複製訂購內容"; }, 2000);
-}).catch(() => {
-alert("複製失敗，請手動選取文字");
-});
-}
-};
-}
-
-const encodedId = encodeURIComponent(LINE_OA_ID);
-const encodedMsg = encodeURIComponent(message);
-const lineUrl = `https://line.me/R/oaMessage/${encodedId}/?${encodedMsg}`;
-// 顯示覆蓋畫面並提醒按發送
-const overlayStep2 = document.getElementById("overlayStep2");
-if (overlayStep2) {
-if (extraRemindList.length > 0) {
-overlayStep2.innerHTML = `2. 傳送後，請記得隨手<strong>上傳蛋糕參考圖片</strong>及<strong>【${extraRemindList.join('與')}】</strong>方便我們為您報價。`;
+// 顯示送單前總覽確認彈窗
+if (orderConfirmModal && orderConfirmSummary) {
+const subtotalNote = (addonsSubtotalBar && !addonsSubtotalBar.classList.contains("hidden") && addonsSubtotalText) ? `（小計：${addonsSubtotalText.innerText}）` : "";
+orderConfirmSummary.innerHTML = `
+<div class="flex justify-between gap-2 border-b border-stone-200 pb-1"><span class="text-stone-500 shrink-0">取貨日期</span><span class="font-bold text-amber-800 text-right">${escapeHtml(orderData.dateWithWeekday)} ${escapeHtml(orderData.time)}</span></div>
+<div class="flex justify-between gap-2 border-b border-stone-200 pb-1"><span class="text-stone-500 shrink-0">蛋糕尺寸</span><span class="font-semibold text-right">${escapeHtml(orderData.size)}</span></div>
+<div class="flex justify-between gap-2 border-b border-stone-200 pb-1"><span class="text-stone-500 shrink-0">蛋糕口味</span><span class="text-right">${escapeHtml(orderData.flavor)}</span></div>
+<div class="flex justify-between gap-2 border-b border-stone-200 pb-1"><span class="text-stone-500 shrink-0">需加購</span><span class="text-right">${escapeHtml(orderData.addons)}${escapeHtml(subtotalNote)}</span></div>
+<div class="flex justify-between gap-2 border-b border-stone-200 pb-1"><span class="text-stone-500 shrink-0">顏色 / 題字</span><span class="text-right">${escapeHtml(orderData.cakeColor)} / ${escapeHtml(orderData.lettering)}</span></div>
+<div class="flex justify-between gap-2 border-b border-stone-200 pb-1"><span class="text-stone-500 shrink-0">其他需求</span><span class="text-right">${escapeHtml(orderData.customNote)}</span></div>
+<div class="flex justify-between gap-2"><span class="text-stone-500 shrink-0">訂購人</span><span class="text-right font-semibold">${escapeHtml(orderData.name)}（${escapeHtml(orderData.phone)}）<br><span class="text-[11px] text-stone-500 font-normal">LINE：${escapeHtml(orderData.lineName)}</span></span></div>
+`;
+orderConfirmModal.classList.remove("hidden");
 } else {
-overlayStep2.innerHTML = `2. 傳送後，請記得隨手<strong>上傳蛋糕參考圖片</strong>方便我們報價。`;
+executeOrderSubmit(pendingSubmission);
 }
-}
-document.getElementById("cakeOrderForm").classList.add("hidden");
-const overlay = document.getElementById("successOverlay");
-overlay.classList.remove("hidden");
-document.getElementById("lineManualBtn").href = lineUrl;
-// 跳轉 LINE
-const jumpLink = document.createElement("a");
-jumpLink.href = lineUrl;
-jumpLink.target = "_blank";
-jumpLink.rel = "noopener noreferrer";
-document.body.appendChild(jumpLink);
-jumpLink.click();
-jumpLink.remove();
 });
 </script>
 </body>
